@@ -82,25 +82,24 @@ const PREP = `<b>Что подготовить к 8 января</b>
 
 Всё это нужно вам самим на сессии, присылать сюда ничего не надо.`;
 const MENU: Btn[] = [[["Программа по дням", "program"], ["Что подготовить", "prep"]], [["Задать вопрос", "ask"]]];
-const REG: Btn[] = [[["Зарегистрироваться", "reg"]], ...MENU];
+const share = (l: Lead) => `https://t.me/share/url?url=${encodeURIComponent(home(l))}&text=${encodeURIComponent("Иду на стратегическую сессию с Александром Комягиным: 8, 9 и 10 января, онлайн. За три дня соберём итоги года, цели и план на 2027. Пойдём вместе?")}`;
+const DOORS = (l: Lead): Btn[] => [...(l.joined ? [] : [[["Попасть в канал стратсессии", l.invite || "reg"]] as Btn]), [["Пригласить друга", share(l)]], ...MENU];
 const FACTS = `8, 9 и 10 января, онлайн в Zoom\n10 000 ₽ за все три дня`;
 const when = () => (kv("time") ? `\nНачало: ${esc(kv("time"))}` : "");
 const zoom = (l: Lead) => (l.paid && kv("zoom") ? `\n\nСсылка на Zoom: ${esc(kv("zoom"))}` : "");
 
-const WELCOME = (l: Lead) => `${first(l)}, здравствуйте! Это бот стратегической сессии с Александром Комягиным. Вашу заявку получили.
+const WELCOME = (l: Lead) => l.paid
+  ? `${first(l)}, оплату получили, место за вами.\n\n${FACTS}${when()}\n\n${l.joined ? "Вы уже в закрытом канале, все ссылки и материалы там." : "Зайдите в закрытый канал по кнопке ниже. Там будут время начала, ссылка на Zoom и материалы. Ссылка личная и сработает один раз."}`
+  : `${first(l)}, здравствуйте! Это бот стратегической сессии с Александром Комягиным. Вашу заявку получили.\n\n${FACTS}\n\n${canPay(l) ? "Осталось оплатить участие. Как только оплата пройдёт, здесь появится кнопка в закрытый канал." : "Кнопка оплаты придёт сюда, в этот чат. После оплаты здесь же откроется закрытый канал."}`;
+const startKb = (l: Lead): Btn[] => (l.paid ? DOORS(l) : !canPay(l) ? MENU : [[["Оплатить 10 000 ₽", payLink(l)]], ...MENU]);
 
-${FACTS}
-
-${l.paid ? `Оплату получили, место за вами. Нажмите «Зарегистрироваться» и ответьте на четыре коротких вопроса: по ответам Александр готовится к разборам. После них пришлём ссылку в закрытый канал.` : canPay(l) ? `Осталось оплатить участие. Как только оплата пройдёт, здесь откроется регистрация и доступ в закрытый канал.` : `Оплату вот-вот откроем: кнопка придёт сюда, в этот чат. После оплаты здесь же будет регистрация и доступ в закрытый канал.`}`;
-const startKb = (l: Lead): Btn[] => (l.done ? MENU : l.paid ? REG : !canPay(l) ? MENU : [[["Оплатить 10 000 ₽", payLink(l)]], ...MENU]);
-
-// Цепочка сообщений. who: new = открыл бота, но не зарегистрировался; reg = зарегистрировался
+// Цепочка сообщений. who: new = оплатил, но ещё не в канале; reg = в канале
 const msk = (d: string) => Date.parse(d + "+03:00");
 const H = 3600e3;
 type Step = { key: string; who: "unpaid" | "new" | "reg"; at: (l: Lead) => number; until: number; text: (l: Lead) => string; rows?: Btn[] | ((l: Lead) => Btn[]) };
 const CHAIN: Step[] = [
   { key: "go", who: "unpaid", at: (l) => (+kv("live_at") > l.opened ? +kv("live_at") : Infinity), until: msk("2027-01-08T09:00:00"), rows: startKb,
-    text: (l) => `${first(l)}, оплата открылась. Нажмите кнопку, чтобы закрепить место. Сразу после оплаты здесь появится регистрация и ссылка в закрытый канал.` },
+    text: (l) => `${first(l)}, оплата открылась. Нажмите кнопку, чтобы закрепить место. Сразу после оплаты здесь появится кнопка в закрытый канал.` },
   { key: "u1", who: "unpaid", at: (l) => l.opened + H, until: msk("2027-01-07T18:00:00"), rows: startKb,
     text: (l) => `${first(l)}, заявка есть, оплаты пока не вижу. Место закрепляется после оплаты, кнопка ниже. Если что-то не получилось, напишите сюда, команда поможет.` },
   { key: "u2", who: "unpaid", at: (l) => l.opened + 24 * H, until: msk("2027-01-07T18:00:00"), rows: startKb,
@@ -108,15 +107,15 @@ const CHAIN: Step[] = [
   { key: "u3", who: "unpaid", at: () => msk("2027-01-07T12:00:00"), until: msk("2027-01-08T09:00:00"), rows: startKb,
     text: (l) => `${first(l)}, завтра начинается стратегическая сессия. Если планируете участвовать, оплатите сегодня, чтобы успеть попасть в канал.` },
   { key: "n1", who: "new", at: (l) => Math.max(l.opened, l.paid) + H, until: msk("2027-01-10T20:00:00"), rows: startKb,
-    text: (l) => `${first(l)}, оплата прошла, осталась регистрация. Четыре вопроса на пару минут, после них откроется закрытый канал со всеми ссылками.` },
+    text: (l) => `${first(l)}, вы ещё не зашли в закрытый канал. Там будут время начала, ссылка на Zoom и материалы. Кнопка ниже.` },
   { key: "n2", who: "new", at: (l) => Math.max(l.opened, l.paid) + 24 * H, until: msk("2027-01-10T20:00:00"), rows: startKb,
-    text: (l) => `${first(l)}, вы ещё не в закрытом канале. Нажмите «Зарегистрироваться», ссылка придёт сразу после анкеты.` },
+    text: (l) => `${first(l)}, место за вами, остался один шаг: зайти в закрытый канал. Если кнопка не открывается, напишите сюда.` },
   { key: "r1", who: "reg", at: () => msk("2027-01-02T12:00:00"), until: msk("2027-01-07T12:00:00"),
     text: (l) => `${first(l)}, начинаем готовиться к сессии. Шаг 1 из 2: цифры 2026 года.\n\nСоберите по месяцам выручку, расходы и то, что осталось вам. Хватит выписки из банка и часа времени. С этими цифрами мы начнём 8 января.`, rows: [[["Полный список", "prep"], ["Задать вопрос", "ask"]]] },
   { key: "r2", who: "reg", at: () => msk("2027-01-05T12:00:00"), until: msk("2027-01-08T08:00:00"),
     text: () => `Шаг 2 из 2: заготовка для системы показателей.\n\nЗапишите по одной цифре, которую хотите видеть к концу 2027 года:\n\nДеньги: чистая прибыль за год.\nКлиенты: сколько их и сколько возвращаются.\nПроцессы: что должно работать быстрее.\nКоманда: что делают без вас.\n\n9 января превратим это в таблицу с ответственными и сроками.`, rows: [[["Задать вопрос", "ask"]]] },
   { key: "r3", who: "reg", at: () => msk("2027-01-07T18:00:00"), until: msk("2027-01-08T08:00:00"),
-    text: (l) => `${first(l)}, завтра начинаем. Первый день про итоги 2026 года, держите под рукой цифры по месяцам.${when()}${zoom(l)}`, rows: MENU },
+    text: (l) => `${first(l)}, завтра начинаем. Первый день про итоги 2026 года, держите под рукой цифры по месяцам.${when()}${zoom(l)}`, rows: startKb },
   { key: "d1", who: "reg", at: () => msk("2027-01-08T09:00:00"), until: msk("2027-01-08T15:00:00"),
     text: (l) => `Доброе утро! Сегодня первый день: итоги 2026. К вечеру у вас будет весь год на одном листе.${when()}${zoom(l)}` },
   { key: "d2", who: "reg", at: () => msk("2027-01-09T09:00:00"), until: msk("2027-01-09T15:00:00"),
@@ -133,18 +132,14 @@ async function runChain() {
   const people = db.query("SELECT * FROM leads WHERE chat IS NOT NULL AND stopped=0 AND id IN (SELECT id FROM (SELECT id, MAX(created) FROM leads WHERE chat IS NOT NULL GROUP BY chat))").all() as Lead[];
   for (const l of people) {
     if (t - l.lastmsg < 50 * 60e3) continue; // не перебиваем живой разговор
-    if (l.step) { // анкету бросили на середине: один раз напоминаем
-      if (t - l.lastmsg > 3 * H && Q[l.step] && !db.query("SELECT 1 FROM sent WHERE lead=? AND key='step'").get(l.id)) { db.run("INSERT INTO sent VALUES(?,'step',?)", [l.id, t]); upd(l.id, { lastmsg: t }); await say(l.chat, `${first(l)}, анкета осталась незаконченной. Продолжим с того же места.`); await Q[l.step](l.chat); }
-      if (t - l.lastmsg < 24 * H || !l.registered) continue;
-    }
     for (const s of CHAIN) {
-      if (s.who !== (!l.paid ? "unpaid" : l.done ? "reg" : "new") && !(s.who === "reg" && l.registered && s.key[0] !== "f")) continue;
+      if (s.who !== (!l.paid ? "unpaid" : l.joined ? "reg" : "new") && !(s.who === "reg" && l.paid && s.key[0] !== "f")) continue;
       if (s.who === "unpaid" && !canPay(l)) continue;
       if (t < s.at(l) || t >= s.until) continue;
       if (db.query("SELECT 1 FROM sent WHERE lead=? AND key=?").get(l.id, s.key)) continue;
       db.run("INSERT INTO sent VALUES(?,?,?)", [l.id, s.key, t]);
       upd(l.id, { lastmsg: t });
-      await say(l.chat, s.text(l), typeof s.rows === "function" ? s.rows(l) : s.rows);
+      const x = await door(l); await say(l.chat, s.text(x), typeof s.rows === "function" ? s.rows(x) : s.rows);
       await sleep(E.FAKE_NOW ? 0 : 400);
       break;
     }
@@ -159,7 +154,7 @@ async function toSheet(l: Lead, paid = false) {
   if (!r.ok) throw new Error("sheet " + r.status);
   upd(l.id, paid ? { sheetpaid: 1 } : { sheet: 1 });
 }
-const STAGES: Record<string, string> = { new: "Заявка, не оплачена", paid: "Оплачено", reg: "Анкета заполнена", joined: "В закрытом канале" };
+const STAGES: Record<string, string> = { new: "Заявка, не оплачена", paid: "Оплачено", joined: "В закрытом канале" };
 async function amo(method: string, path: string, body?: any) {
   const r = await fetch(`${AMO}/api/v4${path}`, { method, headers: { Authorization: `Bearer ${E.AMO_TOKEN}`, "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(20000) });
   const t = await r.text();
@@ -191,7 +186,7 @@ const FIELDS: Record<string, [string, string]> = {
   when: ["Согласия получены (с сайта)", "text"], tx: ["Оплата CloudPayments", "text"] };
 const mskTime = (t: number) => new Date(t + 3 * H).toISOString().slice(0, 16).replace("T", " ") + " МСК";
 const cf = (l: Lead, f: Record<string, number>) => Object.entries({ offer: !!l.offer, pd: true, news: !!l.news, media: !!l.media, when: `${mskTime(l.created)}, ${l.site || ""}`, ...(l.paid ? { tx: `${l.amount || PRICE} ₽, операция ${l.tx || "вручную"}, ${mskTime(l.paid)}${l.test ? ", ТЕСТ" : ""}` } : {}) }).filter(([k]) => f[k]).map(([k, value]) => ({ field_id: f[k], values: [{ value }] }));
-const stageOf = (l: Lead) => (!l.paid ? "new" : l.joined ? "joined" : l.done ? "reg" : "paid");
+const stageOf = (l: Lead) => (!l.paid ? "new" : l.joined ? "joined" : "paid");
 const noteOf = (l: Lead) => [l.mode && `Формат: ${l.mode}`, l.razbor && `Разбор: ${l.razbor}`, l.tg && `Telegram с сайта: ${l.tg}`, l.username && `Telegram: @${l.username}`, l.biz && `С сайта: ${l.biz}`, l.niche && `Ниша: ${l.niche}`, l.revenue && `Выручка в месяц: ${l.revenue}`, l.question && `Вопрос на 2027: ${l.question}`, l.site && `Источник: ${l.site}`, `Ссылка на оплату для клиента: ${payLink(l)}`].filter(Boolean).join("\n");
 async function toAmo(l: Lead) {
   if (!E.AMO_TOKEN) return;
@@ -226,31 +221,20 @@ async function sync() {
 }
 
 // ---------- Диалог ----------
-const Q: Record<string, (c: number) => Promise<any>> = {
-  razbor: (c) => say(c, "Вопрос 1 из 4. Хотите, чтобы Александр разобрал ваш бизнес на сессии?", [[["Хочу на разбор", "rz:1"], ["Буду слушать", "rz:0"]]]),
-  niche: (c) => say(c, "Вопрос 2 из 4. Чем занимаетесь? Напишите одной фразой: ниша и что продаёте."),
-  revenue: (c) => say(c, "Вопрос 3 из 4. Какая выручка в месяц?", [[["До 300 тыс. ₽", "rv:0"], ["300 тыс. – 1 млн ₽", "rv:1"]], [["1–3 млн ₽", "rv:2"], ["Больше 3 млн ₽", "rv:3"]]]),
-  question: (c) => say(c, "Вопрос 4 из 4. Какой главный вопрос хотите решить на 2027 год?"),
-};
-const REV = ["до 300 тыс. ₽", "300 тыс. – 1 млн ₽", "1–3 млн ₽", "больше 3 млн ₽"];
-async function register(l: Lead) {
-  if (!l.paid) return say(l.chat, canPay(l) ? "Регистрация откроется сразу после оплаты." : "Регистрация откроется после оплаты. Кнопку оплаты пришлём сюда, как только она заработает.", startKb(l));
-  if (l.done) return l.joined ? say(l.chat, "Вы уже зарегистрированы и в закрытом канале. Все ссылки там.", MENU) : invite(l);
-  if (l.registered && Q[l.step]) return Q[l.step](l.chat);
-  l = upd(l.id, { registered: now(), step: "razbor" });
-  await say(l.chat, `Готово, ${first(l)}, вы в списке участников. Теперь четыре коротких вопроса.`);
-  await Q.razbor(l.chat);
-  sync();
-}
-async function invite(l: Lead) {
+// Личная одноразовая ссылка в закрытый канал: создаём заранее, чтобы кнопка сразу вела в канал
+async function door(l: Lead): Promise<Lead> {
   const ch = +kv("channel");
-  let link = l.invite;
-  if (ch && !link) {
-    const r = await tg("createChatInviteLink", { chat_id: ch, name: l.id, member_limit: 1 });
-    if (r.ok) { link = r.result.invite_link; upd(l.id, { invite: link }); } else console.error("invite", r.description);
-  }
-  if (!link) { await team(`Не смог выдать ссылку в закрытый канал, пришлите её вручную\n${card(l)}`, undefined, l.chat); return say(l.chat, "Ссылку в закрытый канал команда пришлёт сюда чуть позже.", MENU); }
-  return say(l.chat, "Ваша личная ссылка в закрытый канал стратегической сессии. Она сработает один раз, другому человеку её не передавайте. В канале будут время начала, ссылка на Zoom и материалы.", [[["Войти в закрытый канал", link]], ...MENU]);
+  if (!l.paid || l.joined || l.invite || !ch) return l;
+  const r = await tg("createChatInviteLink", { chat_id: ch, name: l.id, member_limit: 1 }).catch((e) => ({ ok: false, description: String(e) }));
+  if (r.ok) return upd(l.id, { invite: r.result.invite_link });
+  console.error("invite", r.description); return l;
+}
+async function enter(l: Lead) { // запасная кнопка, если ссылки ещё не было
+  if (!l.paid) return say(l.chat, "Канал откроется сразу после оплаты.", startKb(l));
+  l = await door(l);
+  if (l.joined || l.invite) return say(l.chat, WELCOME(l), startKb(l));
+  await team(`Не смог выдать ссылку в закрытый канал, пришлите её вручную\n${card(l)}`, undefined, l.chat);
+  return say(l.chat, "Ссылку в закрытый канал команда пришлёт сюда чуть позже.", MENU);
 }
 // Оплата подтверждена (CloudPayments или команда)
 async function markPaid(l: Lead, o: Lead) {
@@ -258,15 +242,8 @@ async function markPaid(l: Lead, o: Lead) {
   l = upd(l.id, { paid: now(), ...o });
   sync();
   team(`${l.test ? "ТЕСТОВАЯ оплата" : "Оплата"} ${l.amount || PRICE} ₽\n${card(l)}`, undefined, l.chat || undefined).catch(() => {});
-  if (l.chat) await say(l.chat, `${first(l)}, оплату получили, место за вами.\n\nНажмите «Зарегистрироваться» и ответьте на четыре коротких вопроса. После них пришлём ссылку в закрытый канал.`, REG);
+  if (l.chat) { l = await door(l); await say(l.chat, WELCOME(l), startKb(l)); }
   return l;
-}
-async function finish(l: Lead) {
-  l = upd(l.id, { step: null, done: now() });
-  await say(l.chat, "Спасибо, анкету передали Александру. До 8 января соберите цифры 2026 года, список по кнопке «Что подготовить».");
-  await invite(l);
-  await team(`Анкета заполнена\n${card(l)}`, undefined, l.chat);
-  sync();
 }
 const isTeam = (m: any) => m.chat.type === "private" ? TEAM.includes((m.from?.username || "").toLowerCase()) : String(m.chat.id) === kv("team");
 async function teamCmd(m: any): Promise<boolean> {
@@ -275,7 +252,7 @@ async function teamCmd(m: any): Promise<boolean> {
     const r = db.query("SELECT target FROM relay WHERE chat=? AND msg=?").get(c, m.reply_to_message.message_id) as any;
     if (r && !name.startsWith("/")) { const s = await say(r.target, esc(m.text || "")); db.run("UPDATE leads SET lastmsg=? WHERE chat=?", [now(), r.target]); await say(c, s.ok ? "Ответ отправлен." : "Не доставлено: человек остановил бота."); return true; }
   }
-  if (name === "/team") { setkv("team", String(c)); await say(c, "Уведомления о заявках, регистрациях и вопросах будут приходить сюда.\n\nОтветить участнику: ответьте (Reply) на его карточку.\n/stats сколько заявок и регистраций\n/list список заявок и оплат\n/demo Имя: пробная ссылка, чтобы пройти путь после оплаты\n/paid 79991234567 отметить оплату, которая пришла мимо сайта\n/time 11:00 по Москве\n/zoom ссылка (уходит только тем, у кого отмечена оплата)\n/send текст: рассылка тем, кто оплатил"); return true; }
+  if (name === "/team") { setkv("team", String(c)); await say(c, "Уведомления о заявках, оплатах и вопросах будут приходить сюда.\n\nОтветить участнику: ответьте (Reply) на его карточку.\n/stats сколько заявок и оплат\n/list список заявок и оплат\n/demo Имя: пробная ссылка, чтобы пройти путь после оплаты\n/paid 79991234567 отметить оплату, которая пришла мимо сайта\n/time 11:00 по Москве\n/zoom ссылка (уходит только тем, у кого отмечена оплата)\n/send текст: рассылка тем, кто оплатил"); return true; }
   if (name === "/demo") { // пробный проход воронки: как будто человек уже оплатил; в таблицу, amo и статистику не попадает
     const id = newId(); db.run("INSERT INTO leads(id,created,name,phone,email,news,site,offer,media,probe,test,paid,amount,tx,sheet,sheetpaid,amofail) VALUES(?,?,?,?,?,0,?,1,0,1,1,?,?,'проба',1,1,99)", [id, now(), arg.slice(0, 40) || "Проба", "70000000000", "demo@demo.ru", SITE, now(), String(PRICE)]);
     await say(c, `Пробная ссылка, работает для одного человека. Бот поведёт его так, будто он только что оплатил:\nhttps://t.me/${BOT}?start=${id}`); return true;
@@ -286,12 +263,12 @@ async function teamCmd(m: any): Promise<boolean> {
     setkv("channel", String(ch.result.id)); setkv("channelname", ch.result.title || "канал"); await say(c, `Закрытый канал подключён: ${esc(ch.result.title)}`); return true;
   }
   if (name === "/stats") {
-    const s = db.query("SELECT COUNT(*) a, SUM(opened>0) o, SUM(done>0) r, SUM(joined>0) j, SUM(razbor='хочет') z, SUM(paid>0) p, SUM(sheet=0) ns, SUM(amo IS NULL) na FROM leads WHERE probe=0").get() as any;
-    await say(c, `Заявок: ${s.a}\nОткрыли бота: ${s.o || 0}\nОплатили: ${s.p || 0}\nЗаполнили анкету: ${s.r || 0}\nВ закрытом канале: ${s.j || 0}\nХотят на разбор: ${s.z || 0}${s.ns ? `\nНе дошли до таблицы: ${s.ns}` : ""}${s.na ? `\nНе дошли до amoCRM: ${s.na}` : ""}\n\nНачало: ${esc(kv("time") || "не задано")}\nZoom: ${esc(kv("zoom") || "не задан")}\nЗакрытый канал: ${esc(kv("channelname") || "не подключён")}`); return true;
+    const s = db.query("SELECT COUNT(*) a, SUM(opened>0) o, SUM(joined>0) j, SUM(paid>0) p, SUM(sheet=0) ns, SUM(amo IS NULL) na FROM leads WHERE probe=0").get() as any;
+    await say(c, `Заявок: ${s.a}\nОткрыли бота: ${s.o || 0}\nОплатили: ${s.p || 0}\nВ закрытом канале: ${s.j || 0}${s.ns ? `\nНе дошли до таблицы: ${s.ns}` : ""}${s.na ? `\nНе дошли до amoCRM: ${s.na}` : ""}\n\nНачало: ${esc(kv("time") || "не задано")}\nZoom: ${esc(kv("zoom") || "не задан")}\nЗакрытый канал: ${esc(kv("channelname") || "не подключён")}`); return true;
   }
   if (name === "/list") {
     const r = db.query("SELECT * FROM leads WHERE probe=0 ORDER BY paid IS NULL, created").all() as Lead[];
-    const lines = r.map((l, i) => `${i + 1}. ${esc(l.name)}, +${esc(l.phone)}${l.username ? ", @" + esc(l.username) : ""}${l.razbor === "хочет" ? ", разбор" : ""}${l.paid ? ", оплачено" : ", не оплачено"}`);
+    const lines = r.map((l, i) => `${i + 1}. ${esc(l.name)}, +${esc(l.phone)}${l.username ? ", @" + esc(l.username) : ""}${l.paid ? ", оплачено" : ", не оплачено"}`);
     for (let i = 0; i < Math.max(1, lines.length); i += 40) await say(c, lines.slice(i, i + 40).join("\n") || "Заявок пока нет."); return true;
   }
   if (name === "/time" || name === "/zoom") {
@@ -325,21 +302,18 @@ async function onMessage(m: any) {
       l = upd(hit.id, { chat: c, username: uname, opened: hit.opened || now(), stopped: 0, lastmsg: now(), ...(old?.paid && !hit.paid ? { registered: old.registered, paid: old.paid, tx: old.tx, amount: old.amount, test: old.test, sheetpaid: 1, done: old.done, invite: old.invite, joined: old.joined, razbor: old.razbor, niche: old.niche, revenue: old.revenue, question: old.question } : {}) });
       sync();
     }
-    if (!l) return say(c, `Здравствуйте! Это бот стратегической сессии с Александром Комягиным.\n\n${FACTS}\n\nЧтобы участвовать, оставьте заявку на сайте: после оплаты вы вернётесь сюда, и я открою доступ в закрытый канал. Если уже оплатили, откройте бота по кнопке на странице после оплаты.`, [[["Зарегистрироваться на сайте", SITE + "#zayavka"]], [["Программа по дням", "program"]]]);
+    if (!l) return say(c, `Здравствуйте! Это бот стратегической сессии с Александром Комягиным.\n\n${FACTS}\n\nЧтобы участвовать, оставьте заявку на сайте: после оплаты вы вернётесь сюда, и я открою доступ в закрытый канал. Если уже оплатили, откройте бота по кнопке на странице после оплаты.`, [[["Присоединиться к стратсессии", SITE + "#zayavka"]], [["Программа по дням", "program"]]]);
     upd(l.id, { stopped: 0 });
-    return l.done ? say(c, `С возвращением, ${first(l)}. Вы зарегистрированы.\n\n${FACTS}${when()}${zoom(l)}`, l.joined ? MENU : [[["Ссылка в закрытый канал", "reg"]], ...MENU]) : say(c, WELCOME(l), startKb(l));
+    l = await door(l); return say(c, WELCOME(l), startKb(l));
   }
   if (!l) return say(c, "Нажмите /start, и я расскажу про стратегическую сессию.");
   l = upd(l.id, { lastmsg: now(), username: uname });
   if (text === "/stop") { upd(l.id, { stopped: 1 }); return say(c, "Больше писать не буду. Чтобы вернуться, нажмите /start."); }
   if (text === "/program") return say(c, PROGRAM, startKb(l));
   if (!text) return say(c, "Я читаю только текст. Напишите словами, пожалуйста.");
-  if (l.step === "niche") { upd(l.id, { niche: cut(text, 400), step: "revenue" }); return Q.revenue(c); }
-  if (l.step === "question") return finish(upd(l.id, { question: cut(text, 800) }));
-  if (l.step === "razbor" || l.step === "revenue") return Q[l.step](c);
   // всё остальное считаем вопросом команде
   await team(`Вопрос от участника\n${card(l)}\n\n${esc(cut(text, 3000))}\n\nЧтобы ответить, нажмите Reply на это сообщение.`, undefined, c);
-  return say(c, "Передали команде Александра, ответ придёт сюда.", l.done ? undefined : startKb(l));
+  return say(c, "Передали команде Александра, ответ придёт сюда.", l.paid ? undefined : startKb(l));
 }
 async function onButton(q: any) {
   tg("answerCallbackQuery", { callback_query_id: q.id }).catch(() => {});
@@ -358,14 +332,13 @@ async function onButton(q: any) {
     for (const r of all) { if ((await say(r.chat, esc(t))).ok) ok++; await sleep(80); }
     return say(c, `Доставлено: ${ok} из ${all.length}.`);
   }
-  let l = byChat(c); if (!l) return d === "program" ? say(c, PROGRAM, [[["Зарегистрироваться на сайте", SITE + "#zayavka"]]]) : say(c, "Нажмите /start.");
+  let l = byChat(c); if (!l) return d === "program" ? say(c, PROGRAM, [[["Присоединиться к стратсессии", SITE + "#zayavka"]]]) : say(c, "Нажмите /start.");
   l = upd(l.id, { lastmsg: now() });
+  l = await door(l);
   if (d === "program") return say(c, PROGRAM, startKb(l));
   if (d === "prep") return say(c, PREP, startKb(l));
   if (d === "ask") return say(c, "Напишите вопрос одним сообщением, команда Александра ответит здесь.");
-  if (d === "reg") return register(l);
-  if (d.startsWith("rz:") && l.step === "razbor") { drop(); upd(l.id, { razbor: d === "rz:1" ? "хочет" : "нет, будет слушать", step: "niche" }); return Q.niche(c); }
-  if (d.startsWith("rv:") && l.step === "revenue") { drop(); upd(l.id, { revenue: REV[+d[3]] || "", step: "question" }); return Q.question(c); }
+  if (d === "reg") return enter(l);
 }
 // Бота сделали админом канала: запоминаем канал, если это сделала команда
 async function onAdmin(m: any) {
@@ -492,5 +465,6 @@ async function sweep() {
   } finally { sweeping = false; }
 }
 setInterval(() => { sweep().catch((e) => console.error("sweep", String(e))); runChain().catch((e) => console.error("chain", String(e))); sync().catch(() => {}); }, +(E.TICK || 60000));
+db.run("UPDATE leads SET step=NULL WHERE step IS NOT NULL"); // анкеты больше нет
 if (LIVE && !kv("live_at")) setkv("live_at", String(now()));
 sync(); poll();
