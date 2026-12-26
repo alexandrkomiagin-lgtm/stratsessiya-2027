@@ -9,13 +9,14 @@ Bun.serve({ port: 4001, async fetch(r) {
     if (m === "sendMessage") { out.push(b); return Response.json({ ok: true, result: { message_id: ++mid } }); }
     if (m === "createChatInviteLink") return Response.json({ ok: true, result: { invite_link: "https://t.me/+INV" + b.name } });
     return Response.json({ ok: true, result: {} }); }
+  if (p === "/orders/create") { orders.push(b); return Response.json(b.AccountId === "" ? { Success: false } : { Success: true, Model: { Id: "o1", Url: "https://orders.cloudpayments.ru/d/" + orders.length } }); }
   if (p === "/v2/payments/find") return Response.json(b.InvoiceId === found ? { Success: true, Model: { InvoiceId: found, Amount: 10000, Currency: "RUB", Status: "Completed", TransactionId: 999, TestMode: true } } : { Success: false });
   if (p === "/sheet") { sheet.push(b); return Response.json({ ok: true }); }
   if (p === "/api/v4/leads/pipelines") { if (r.method === "POST") pipes.push({ id: 7, name: b[0].name, _embedded: { statuses: b[0]._embedded.statuses.map((s: any, i: number) => ({ id: 70 + i, name: s.name })) } }); return Response.json({ _embedded: { pipelines: pipes } }); }
   if (p === "/api/v4/leads/custom_fields") { if (r.method === "POST") { const a = b.map((x: any, i: number) => ({ ...x, id: 900 + i })); fields.push(...a); return Response.json({ _embedded: { custom_fields: a } }); } return Response.json({ _embedded: { custom_fields: fields } }); }
   amoLog.push([r.method, p, b]); return Response.json(p.endsWith("complex") ? [{ id: 555, contact_id: 1 }] : {});
 } });
-let proc: any;
+let proc: any; const orders: any[] = [];
 let mode = "test"; const run = (fake: string, amo = "y") => { proc = Bun.spawn([process.execPath, "index.ts"], { env: { ...process.env, TG_API: "http://localhost:4001", AMO_API: "http://localhost:4001", SHEET_URL: "http://localhost:4001/sheet", BOT_TOKEN: "x", AMO_TOKEN: amo, CP_PUBLIC_ID: "pk_x", CP_API: "http://localhost:4001", CP_SECRET: "sek", CP_MODE: mode, TEAM_USERNAMES: "teamuser", DB: "/tmp/t.sqlite", PORT: "4002", POLL: "0", TICK: "400", FAKE_NOW: fake }, stdout: "inherit", stderr: "inherit" }); return Bun.sleep(900); };
 for (const s of ["", "-wal", "-shm"]) rmSync("/tmp/t.sqlite" + s, { force: true });
 const msg = (chat: number, text: string, un = "vasya", x: any = {}) => { q.push({ update_id: uid++, message: { message_id: ++mid, chat: { id: chat, type: "private" }, from: { username: un, first_name: "Имя" }, text, ...x } }); return Bun.sleep(250); };
@@ -40,6 +41,7 @@ console.log("таблица", sheet.map((s) => `${s.name}|оф ${s.offerAgreemen
 await btn(5, "reg"); await btn(5, "rz:1"); await msg(5, "Кофейни в Питере"); await btn(5, "rv:2"); await msg(5, "Как нанять управляющего"); await Bun.sleep(300); flush("анкета");
 q.push({ update_id: uid++, chat_member: { chat: { id: -200 }, invite_link: { name: r.id }, old_chat_member: { status: "left" }, new_chat_member: { status: "member", user: { id: 5 } } } }); await Bun.sleep(300);
 await msg(5, "А запись будет?"); const cm = mid - 1; await msg(9, "Да", "teamuser", { reply_to_message: { message_id: cm } }); flush("вопрос и ответ");
+const pp = (await post({ ...good, name: "Страница оплаты", phone: "+7 900 555 33 44", site: "https://alexandrkomiagin-lgtm.github.io/strategy2027/" }))[1]; for (const n of [1, 2]) { const x = await fetch("http://localhost:4002/pay?id=" + pp.id, { redirect: "manual" }); console.log("страница оплаты", n, pp.pay.url, x.status, x.headers.get("location"), "заказов", orders.length); } console.log(JSON.stringify(orders[0])); console.log("нет заявки", (await fetch("http://localhost:4002/pay?id=zz", { redirect: "manual" })).headers.get("location"));
 const nf = (await post({ ...good, name: "Без уведомления", probe: true }))[1]; const st = async (id: string) => (await (await fetch("http://localhost:4002/status?id=" + id)).json()).paid; const a0 = await st(nf.id); found = nf.id; await Bun.sleep(50); console.log("find: до", a0, "сразу", await st(nf.id)); await Bun.sleep(1600); console.log("после", await st(nf.id)); found = nb.id; await Bun.sleep(1600); console.log("обычная заявка с тестовой оплатой через find", await st(nb.id)); out.splice(0);
 const sw = (await post({ ...good, name: "Закрыл страницу", phone: "+7 900 444 33 44", probe: true }))[1]; await msg(11, "/start " + sw.id); out.splice(0); found = sw.id; await Bun.sleep(2500); console.log("закрыл страницу после оплаты, сам нашёл:", out.some((o) => o.chat_id === 11 && /оплату получили/.test(o.text))); found = ""; out.splice(0);
 await btn(5, "paid:x"); await msg(6, "/start"); flush("пришёл без заявки");

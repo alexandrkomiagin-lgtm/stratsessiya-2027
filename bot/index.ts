@@ -11,21 +11,23 @@ const SITE = "https://alexandrkomiagin-lgtm.github.io/stratsessiya-2027/";
 const OFFER = "https://aleksandrkomyagin.ru/oferta", POLICY = "https://aleksandrkomyagin.ru/politic", CONSENT = "https://aleksandrkomyagin.ru/soglasie";
 const PRICE = +(E.PRICE || 10000), CP_ID = E.CP_PUBLIC_ID || "", LIVE = E.CP_MODE === "live"; // в тестовом режиме окно оплаты открывается всем, но доступ даёт только проверочной заявке (?probe=1)
 const canPay = (l: any) => !!CP_ID && !l.paid;
-const payLink = (l: any) => `${SITE}?pay=${l.id}#zayavka`;
+const PUB = (E.PUBLIC_URL || "https://bot-production-e0baa4fe.up.railway.app").replace(/\/$/, "");
+const home = (l: any) => (l?.site && ORIGINS.some((o) => String(l.site).startsWith(o + "/")) ? String(l.site).split(/[?#]/)[0] : SITE); // сайт, с которого пришёл человек
+const payLink = (l: any) => `${PUB}/pay?id=${l.id}`;
 const now = () => (E.FAKE_NOW ? Date.parse(E.FAKE_NOW) : Date.now());
 
 const db = new Database(E.DB || "/data/bot.sqlite", { create: true });
 db.exec(`PRAGMA journal_mode=WAL;
 CREATE TABLE IF NOT EXISTS leads(id TEXT PRIMARY KEY, created INTEGER, name TEXT, phone TEXT, email TEXT, tg TEXT, mode TEXT, biz TEXT, news INTEGER, site TEXT,
  chat INTEGER, username TEXT, opened INTEGER, registered INTEGER, paid INTEGER, stopped INTEGER DEFAULT 0, razbor TEXT, niche TEXT, revenue TEXT, question TEXT,
- step TEXT, lastmsg INTEGER DEFAULT 0, sheet INTEGER DEFAULT 0, sheetpaid INTEGER DEFAULT 0, offer INTEGER, media INTEGER, tx TEXT, amount TEXT, test INTEGER, invite TEXT, joined INTEGER, done INTEGER, probe INTEGER DEFAULT 0, amo INTEGER, amofail INTEGER DEFAULT 0, amostage TEXT, amonote TEXT);
+ step TEXT, lastmsg INTEGER DEFAULT 0, sheet INTEGER DEFAULT 0, sheetpaid INTEGER DEFAULT 0, offer INTEGER, media INTEGER, tx TEXT, amount TEXT, test INTEGER, invite TEXT, joined INTEGER, done INTEGER, probe INTEGER DEFAULT 0, payurl TEXT, amo INTEGER, amofail INTEGER DEFAULT 0, amostage TEXT, amonote TEXT);
 CREATE INDEX IF NOT EXISTS leads_chat ON leads(chat);
 CREATE TABLE IF NOT EXISTS sent(lead TEXT, key TEXT, at INTEGER, PRIMARY KEY(lead,key));
 CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT);
 CREATE TABLE IF NOT EXISTS relay(chat INTEGER, msg INTEGER, target INTEGER, PRIMARY KEY(chat,msg));`);
 // База на сервере могла быть создана прошлой версией: добавляем недостающие колонки
 { const have = new Set((db.query("PRAGMA table_info(leads)").all() as any[]).map((c) => c.name));
-  for (const [c, t] of Object.entries({ sheetpaid: "INTEGER DEFAULT 0", offer: "INTEGER", media: "INTEGER", tx: "TEXT", amount: "TEXT", test: "INTEGER", invite: "TEXT", joined: "INTEGER", done: "INTEGER", probe: "INTEGER DEFAULT 0" })) if (!have.has(c)) db.exec(`ALTER TABLE leads ADD COLUMN ${c} ${t}`); }
+  for (const [c, t] of Object.entries({ sheetpaid: "INTEGER DEFAULT 0", offer: "INTEGER", media: "INTEGER", tx: "TEXT", amount: "TEXT", test: "INTEGER", invite: "TEXT", joined: "INTEGER", done: "INTEGER", probe: "INTEGER DEFAULT 0", payurl: "TEXT" })) if (!have.has(c)) db.exec(`ALTER TABLE leads ADD COLUMN ${c} ${t}`); }
 const kv = (k: string) => (db.query("SELECT v FROM kv WHERE k=?").get(k) as any)?.v ?? "";
 const setkv = (k: string, v: string) => db.run("INSERT INTO kv VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", [k, v]);
 type Lead = Record<string, any>;
@@ -389,7 +391,8 @@ async function poll() {
 }
 
 // ---------- Приём заявок с сайта ----------
-const pay = (l: Lead) => ({ link: BOT ? `https://t.me/${BOT}?start=${l.id}` : null, pay: canPay(l) ? { publicId: CP_ID, amount: PRICE, currency: "RUB", invoiceId: l.id, description: "Участие в стратегической сессии 8, 9 и 10 января 2027" } : null });
+const WHAT = "Участие в стратегической сессии 8, 9 и 10 января 2027";
+const pay = (l: Lead) => ({ link: BOT ? `https://t.me/${BOT}?start=${l.id}` : null, pay: canPay(l) ? { publicId: CP_ID, amount: PRICE, currency: "RUB", invoiceId: l.id, description: WHAT, url: E.CP_SECRET ? payLink(l) : undefined } : null });
 // Спрашиваем CloudPayments напрямую, прошла ли оплата заявки: работает и без уведомлений
 const API_CP = E.CP_API || "https://api.cloudpayments.ru";
 async function verify(l: Lead): Promise<Lead> {
@@ -400,6 +403,19 @@ async function verify(l: Lead): Promise<Lead> {
     if (!j.Success || !p || p.InvoiceId !== l.id || +p.Amount !== PRICE || p.Currency !== "RUB" || !["Completed", "Authorized"].includes(p.Status) || (p.TestMode && !l.probe)) return byId(l.id)!;
     return await markPaid(byId(l.id)!, { tx: String(p.TransactionId), amount: String(+p.Amount), test: p.TestMode ? 1 : 0 });
   } catch (e) { console.error("CloudPayments find", String(e).slice(0, 200)); return byId(l.id)!; }
+}
+// Отдельная страница оплаты на стороне CloudPayments: создаём заказ один раз и ведём человека на его адрес
+async function payPage(l: Lead): Promise<string> {
+  if (l.paid) return `${home(l)}?pay=${l.id}&ok=1`;
+  if (l.payurl) return l.payurl;
+  try {
+    const back = `${home(l)}?pay=${l.id}`;
+    const r = await fetch(API_CP + "/orders/create", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Basic " + btoa(`${CP_ID}:${(E.CP_SECRET || "").trim()}`) }, body: JSON.stringify({ Amount: PRICE, Currency: "RUB", Description: WHAT, InvoiceId: l.id, AccountId: l.id, Email: l.email, Phone: "+" + l.phone, RequireConfirmation: false, SendEmail: false, OfferUri: "https://aleksandrkomyagin.ru/oferta", CultureName: "ru-RU", SuccessRedirectUrl: back + "&ok=1", FailRedirectUrl: back + "&ok=0" }), signal: AbortSignal.timeout(12000) });
+    const j: any = await r.json();
+    if (j.Success && /^https:\/\//.test(j.Model?.Url || "")) { upd(l.id, { payurl: j.Model.Url }); return j.Model.Url; }
+    console.error("CloudPayments заказ", r.status, String(j.Message || "").slice(0, 200));
+  } catch (e) { console.error("CloudPayments заказ", String(e).slice(0, 200)); }
+  return `${home(l)}?pay=${l.id}&w=1`; // запасной путь: окно оплаты на сайте
 }
 // Уведомления CloudPayments. Подпись: HMAC-SHA256 тела запроса с паролем API, base64
 async function cloud(kind: string, req: Request) {
@@ -433,6 +449,7 @@ Bun.serve({
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
     if (url.pathname === "/" || url.pathname === "/health") return json({ ok: true, bot: BOT || null, amo: !E.AMO_TOKEN ? "нет токена" : amoErr ? "ошибка" : pipe ? "подключена" : "проверяется", team: !!kv("team"), channel: !!kv("channel"), pay: CP_ID ? (E.CP_SECRET ? (LIVE ? "боевая" : "тестовая") : "нет пароля API") : "нет" });
     if (url.pathname.startsWith("/cp/") && req.method === "POST") return cloud(url.pathname.slice(4), req);
+    if (url.pathname === "/pay") { let l = byId(cut(url.searchParams.get("id"), 20)); if (l && !l.paid) l = await verify(l); return new Response(null, { status: 302, headers: { Location: l ? await payPage(l) : SITE, "Cache-Control": "no-store" } }); }
     if (url.pathname === "/status") { let l = byId(cut(url.searchParams.get("id"), 20)); if (l && !l.paid && (hits2.get(l.id) || 0) < Date.now() - 1500) { hits2.set(l.id, Date.now()); l = await verify(l); } return l ? json({ ok: true, paid: !!l.paid, ...pay(l) }) : json({ ok: false }, 404); }
     if (url.pathname !== "/lead" || req.method !== "POST") return json({ ok: false }, 404);
     if (!ORIGINS.includes(origin)) return json({ ok: false }, 403);
