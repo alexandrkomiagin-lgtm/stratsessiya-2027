@@ -1,0 +1,284 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Пять вариантов главного блока</title><style>
+@font-face{font-family:Inter;src:url(../fonts/inter-cyr.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Inter;src:url(../fonts/inter-lat.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2122,U+2191,U+2193,U+2212}
+@font-face{font-family:Inter;src:url(../fonts/inter-rub.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+20BD}
+:root{--red:#d4201a;--ink:#161616;--bg:#efeff1;--soft:#f5f5f6;--mid:#c9c9ce;--mute:#5b5b60;--line:#dedee2;--ease:cubic-bezier(.2,.75,.2,1);--gap:clamp(60px,6.6vw,92px)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3,p,ul,dl,dd{margin:0}ul{padding:0;list-style:none}
+img,svg{display:block;max-width:100%}img{height:auto}a{color:inherit}
+h1,h2,h3{text-wrap:balance;letter-spacing:-.025em}p{text-wrap:pretty}
+h1{font-size:clamp(28px,3.05vw,44px);line-height:1.08;font-weight:800}
+.h2{font-size:clamp(27px,2.7vw,38px);line-height:1.12;font-weight:800}
+.sub{color:var(--mute);margin-top:10px;max-width:560px}
+.wrap{width:min(1200px,100% - 48px);margin-inline:auto}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.btn{display:inline-flex;align-items:center;justify-content:center;text-align:center;min-height:50px;padding:13px 26px;border-radius:12px;border:0;font:700 17px/1.2 Inter,sans-serif;color:#fff;background:var(--red);text-decoration:none;cursor:pointer;transition:background-color .25s,transform .25s var(--ease)}
+.btn:hover{background:var(--ink)}.btn:active{transform:scale(.98)}.btn[disabled]{opacity:.6;cursor:progress}
+.btn.big{min-height:54px}
+
+header{position:sticky;top:0;z-index:30;background:rgba(239,239,241,.94);border-bottom:1px solid var(--line)}
+.nav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:24px;height:68px}
+.logo{font-weight:800;font-size:18px;letter-spacing:-.02em;text-decoration:none;white-space:nowrap;display:flex;align-items:center;gap:10px}.logo svg{width:30px;height:30px;flex:none}
+.nav nav{display:flex;gap:30px;font-size:16px;font-weight:600}
+.nav nav a{text-decoration:none;padding:8px 0;background:linear-gradient(var(--red),var(--red)) 0 100%/0 2px no-repeat;transition:background-size .3s var(--ease)}.nav nav a:hover{background-size:100% 2px}
+.nav .btn{justify-self:end;min-height:44px;padding:9px 18px;font-size:16px;white-space:nowrap}
+.sm{display:none}
+
+.hero{min-height:calc(100svh - 69px);display:flex;padding:22px 0}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.92fr) 404px;gap:20px;align-items:stretch;height:min(620px,100svh - 113px);min-height:500px;margin-block:auto}
+.ht{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding-right:8px}
+.date{color:var(--red);font-weight:700;font-size:18px;line-height:1.3;margin-bottom:16px}
+.ht p{font-size:18px;line-height:1.5;color:var(--mute);margin-top:18px;max-width:380px}
+.hp{border-radius:22px;overflow:hidden;min-height:0;position:relative;background-size:cover;background-position:50% 0}
+.hp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0}
+.card{background:#fff;border-radius:22px;padding:28px;display:flex;flex-direction:column;justify-content:center;min-width:0}
+form.lead{display:grid;gap:12px}
+.ft{font-size:24px;line-height:1.15;font-weight:800;margin-bottom:4px}
+.f{position:relative}.f span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.f input{width:100%;height:52px;border-radius:12px;border:1.500px solid transparent;background:var(--bg);padding:0 16px;font:500 17px/1 Inter,sans-serif;color:var(--ink);transition:border-color .2s,background-color .2s}
+.f input::placeholder{color:#65656a;opacity:1}.f input:focus{outline:0;border-color:var(--ink);background:#fff}
+.f input.bad,.ck input.bad{border-color:var(--red);outline:2px solid var(--red);outline-offset:-2px}
+.cks{display:grid;gap:9px;margin:2px 0 4px}
+.ck{display:grid;grid-template-columns:20px 1fr;gap:10px;font-size:15px;line-height:1.35;cursor:pointer}.ck input{width:20px;height:20px;margin:0;accent-color:var(--red)}.ck a{text-underline-offset:3px}
+.msg{font-size:16px;line-height:1.35;font-weight:600;color:var(--red)}.msg:empty{display:none}
+.done{display:grid;gap:14px;justify-items:start}.done[hidden]{display:none}.done:focus{outline:0}
+.done svg{width:64px}.done .da{display:grid;gap:10px;width:100%}.done .da:empty{display:none}
+
+section.s{padding-top:var(--gap)}
+.days{display:grid;gap:14px;margin-top:30px}
+.day{background:#fff;border-radius:22px;padding:30px 30px 30px 34px;display:grid;grid-template-columns:128px minmax(0,1.12fr) minmax(0,1fr);gap:20px 32px;align-items:center}
+.dt0{align-self:start}.dt0 b{display:block;font-size:74px;line-height:.86;font-weight:800;letter-spacing:-.05em;color:var(--red)}.dt0 span{display:block;margin-top:12px;font-size:16px;line-height:1.35;font-weight:600}
+.day h3{font-size:clamp(21px,1.9vw,26px);line-height:1.18;font-weight:800}
+.ticks{display:grid;gap:9px;margin-top:14px}.ticks li{position:relative;padding-left:27px;line-height:1.45}
+.ticks li::before{content:"";position:absolute;left:0;top:.36em;width:16px;height:13px;background:var(--red);-webkit-mask:var(--t) center/contain no-repeat;mask:var(--t) center/contain no-repeat;--t:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 18'%3E%3Cpath d='M2 9.500 8 15.500 20 2.500' fill='none' stroke='%23000' stroke-width='3.500' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.res{margin-top:16px;padding-top:14px;border-top:1px solid var(--line);line-height:1.4;font-weight:700}.res small{font-size:inherit;font-weight:400;color:var(--mute);margin-right:.35em}
+.sheet{background:var(--soft);border-radius:16px;padding:20px}
+.cap{font-weight:700;font-size:17px;line-height:1.3}.cap span{font-weight:400;font-size:15px;color:var(--mute);margin-left:4px}
+.bars{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;align-items:end;height:104px;margin-top:16px;border-bottom:2px solid var(--ink)}
+.bars i{background:var(--mid);border-radius:4px 4px 0 0;height:var(--h);transform-origin:bottom}.bars .hi{background:var(--red)}.bars .lo{background:var(--ink)}
+.nt{display:grid;gap:8px;margin-top:14px;font-size:16px;line-height:1.4}.nt div{display:grid;grid-template-columns:12px 1fr;gap:10px}.nt i{width:12px;height:12px;border-radius:3px;margin-top:5px}
+.bsc{display:grid;grid-template-columns:repeat(4,auto);gap:6px;margin-top:14px}
+.bsc button{border:0;border-radius:10px;background:#e6e6e9;padding:11px 6px;font:600 15px/1.2 Inter,sans-serif;color:var(--ink);cursor:pointer;transition:background-color .3s,color .3s}.bsc button[aria-selected=true]{background:var(--red);color:#fff}
+.out{margin-top:16px;display:grid;gap:9px;font-size:16px;line-height:1.35;min-height:138px;align-content:start}.out div{display:grid;grid-template-columns:104px 1fr;gap:10px}.out dt{color:var(--mute)}.out dd{font-weight:700}
+.pic{border-radius:16px;overflow:hidden;background-size:cover}.pic img{width:100%;aspect-ratio:1/.62;object-fit:cover;object-position:50% 62%}
+
+.fin{background:#fff;border-radius:22px;padding:34px;margin-top:var(--gap)}
+.fin .top{display:flex;justify-content:space-between;align-items:center;gap:24px}.fin em{font-style:normal;color:var(--red)}.fin .btn{flex:none}
+.fgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:28px}
+.fc{padding:4px 24px;border-left:1px solid var(--line)}.fc:first-child{padding-left:0;border:0}.fc:last-child{padding-right:0}
+.fc h3{font-size:20px;line-height:1.2;font-weight:800;margin-top:18px}.fc p{font-size:16px;line-height:1.45;color:var(--mute);margin-top:8px}
+.v{height:64px;display:flex;align-items:flex-end}
+.v1{gap:4px}.v1 i{flex:1;background:var(--mid);border-radius:3px 3px 0 0;height:var(--h);transform-origin:bottom}.v1 i:nth-child(9){background:var(--red)}
+.v2{font-size:clamp(24px,2.5vw,32px);line-height:1;font-weight:800;letter-spacing:-.045em;white-space:nowrap;font-variant-numeric:tabular-nums;align-items:center}
+.v3{display:grid;grid-template-columns:1fr 1fr;gap:5px;align-items:stretch;font-weight:600;font-size:15px}.v3 span{border-radius:7px;background:#e6e6e9;display:flex;align-items:center;padding:0 10px}.v3 span:first-child{background:var(--red);color:#fff}
+.v4{display:grid;align-content:center;gap:8px}.v4 i{height:12px;border-radius:4px;background:var(--mid);width:var(--w);margin-left:var(--l);transform-origin:left}.v4 i:nth-child(2){background:var(--red)}.v4 i:nth-child(3){background:var(--ink)}
+
+.cases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:30px;align-items:start}
+.case{background:#fff;border-radius:18px;overflow:hidden}
+.cs{display:grid;grid-template-columns:92px minmax(0,1fr);gap:0 16px;width:100%;border:0;padding:16px 18px 14px 16px;background:none;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.cph{border-radius:12px;overflow:hidden;width:92px;height:92px;background-size:cover}.cph img{width:92px;height:92px;object-fit:cover;object-position:50% 20%;transition:transform .7s var(--ease)}.cs:hover img,.case.open img{transform:scale(1.06)}
+.cb{align-self:center}.cn{display:block;font-size:18px;line-height:1.2;font-weight:800;letter-spacing:-.015em}.cw{display:block;font-size:15px;line-height:1.35;color:var(--mute);margin-top:5px}
+.cr{grid-column:1/-1;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.cl{display:block;font-size:15px;line-height:1.35;color:var(--mute)}
+.cv{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 8px;margin-top:3px;font-weight:800;letter-spacing:-.03em;line-height:1.2}
+.cv small{font-size:15px;letter-spacing:0;font-weight:700;margin-left:2px}.cv .pre{margin:0 3px 0 0}
+.was{font-size:18px;color:var(--mute)}.ar{width:18px;align-self:center;color:var(--mute)}.now{font-size:25px;color:var(--red);white-space:nowrap;font-variant-numeric:tabular-nums}
+.pl{position:relative;width:32px;height:32px;border-radius:9px;background:var(--bg);flex:none;transition:transform .4s var(--ease),background-color .3s}
+.pl::before,.pl::after{content:"";position:absolute;left:10px;top:15px;width:12px;height:2px;background:var(--ink)}.pl::after{transform:rotate(90deg)}
+.open .pl,details[open] .pl{transform:rotate(45deg)}.cs:hover .pl,summary:hover .pl{background:var(--line)}
+.cd{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .4s var(--ease),visibility .4s}.cd>div{overflow:hidden}.open .cd{grid-template-rows:1fr;visibility:visible}.cd .ticks{margin:0;padding:0 18px 18px 16px;font-size:16px}
+.note{color:var(--mute);font-size:16px;max-width:760px;margin-top:16px}
+
+.host{display:grid;grid-template-columns:300px minmax(0,1fr);gap:40px;align-items:center;background:#fff;border-radius:22px;padding:18px 36px 18px 18px}
+.hi{border-radius:14px;overflow:hidden;background-size:cover}.hi img{width:100%;aspect-ratio:1/1.02;object-fit:cover;object-position:50% 12%}
+.host p{margin-top:10px;max-width:600px;color:var(--mute)}
+.nums{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:20px;margin-top:26px;padding-top:22px;border-top:1px solid var(--line)}
+.nums b{display:block;font-size:clamp(26px,2.5vw,34px);line-height:1.1;font-weight:800;letter-spacing:-.04em;color:var(--red);font-variant-numeric:tabular-nums;white-space:nowrap}.nums div>span{font-size:16px;color:var(--mute)}
+
+.qa{display:grid;grid-template-columns:minmax(0,.55fr) minmax(0,1fr);gap:40px}
+details{border-bottom:1px solid #d2d2d7}details:first-child{border-top:1px solid #d2d2d7}
+summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:16px 0;font-weight:700;font-size:18px;line-height:1.35}summary::-webkit-details-marker{display:none}summary .pl{background:#fff}
+details p{padding:0 60px 20px 0;color:var(--mute)}
+details::details-content{height:0;overflow:clip;transition:height .35s var(--ease),content-visibility .35s allow-discrete}details[open]::details-content{height:auto}
+@supports (interpolate-size:allow-keywords){:root{interpolate-size:allow-keywords}}
+
+.apply{margin-block:var(--gap);background:var(--ink);color:#fff;border-radius:22px;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) 430px;gap:16px}
+.apply .l{padding:28px 24px;display:flex;flex-direction:column;justify-content:center}
+.price{font-size:clamp(44px,4.8vw,66px);line-height:1;font-weight:800;letter-spacing:-.045em;margin-top:24px;white-space:nowrap}
+.apply .l>p:not(.price){margin-top:10px;color:#d3d3d7}.apply .ticks{margin-top:24px}.apply .ticks li::before{background:#ff5148}
+.apply .card{color:var(--ink);border-radius:14px}
+
+footer{background:#fff;padding:40px 0 34px;font-size:16px;line-height:1.5}
+footer .wrap{display:grid;grid-template-columns:1.1fr 1.4fr;gap:28px 40px}footer b{display:block;font-size:17px;margin-bottom:8px}
+footer a{display:block;width:fit-content;padding:4px 0;text-decoration:none}footer a:hover{text-decoration:underline}
+footer .fine{grid-column:1/-1;border-top:1px solid var(--line);padding-top:18px;color:var(--mute);font-size:15px}
+
+@media (prefers-reduced-motion:no-preference){
+  .js .rv{opacity:0;transform:translateY(26px);transition:opacity .7s,transform .8s var(--ease);transition-delay:calc(var(--i,0)*80ms)}.js .rv.on{opacity:1;transform:none}
+  .js .bars i,.js .v1 i{transform:scaleY(0);transition:transform .8s var(--ease);transition-delay:calc(var(--n)*50ms + .2s)}.js .on .bars i,.js .on .v1 i{transform:none}
+  .js .v4 i{transform:scaleX(0);transition:transform .8s var(--ease) calc(var(--n)*160ms + .3s)}.js .on .v4 i{transform:none}
+  .js .v3 span{opacity:0;scale:.7;transition:opacity .4s,scale .5s var(--ease);transition-delay:calc(var(--n)*110ms + .3s)}.js .on .v3 span{opacity:1;scale:1}
+  .js .day .ticks li{opacity:0;translate:-16px 0;transition:opacity .5s,translate .6s var(--ease)}.js .day.on .ticks li{opacity:1;translate:0}.day .ticks li:nth-child(1){transition-delay:.2s}.day .ticks li:nth-child(2){transition-delay:.32s}.day .ticks li:nth-child(3){transition-delay:.44s}
+  .ht>*{animation:up .8s var(--ease) both}.ht h1{animation-delay:.08s}.ht p{animation-delay:.16s}.hero .card{animation:up .8s .2s var(--ease) both}
+  .hp img{animation:zoom 12s ease-out both}@keyframes zoom{from{transform:scale(1.06)}}
+  @keyframes up{from{opacity:0;transform:translateY(22px)}}
+  .out.sw div{animation:up .4s var(--ease) both}.out.sw div:nth-child(2){animation-delay:.05s}.out.sw div:nth-child(3){animation-delay:.1s}.out.sw div:nth-child(4){animation-delay:.15s}
+  .tick{stroke-dasharray:1;animation:dr .6s .15s ease-out both}@keyframes dr{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media (min-width:1101px) and (max-height:720px){.hero{padding:14px 0}.card{padding:20px 26px}form.lead{gap:10px}.f input{height:48px}}
+@media (max-width:1100px){
+  .nav{grid-template-columns:1fr auto}.nav nav{display:none}
+  .hero .wrap{grid-template-columns:minmax(0,1fr) 370px;grid-template-rows:auto minmax(260px,1fr);height:min(720px,100svh - 113px)}.hero .card{grid-area:1/2/3/3}.hp img{object-position:50% 14%}
+  .day{grid-template-columns:104px minmax(0,1fr)}.day>.sheet,.day>.pic{grid-column:2}.pic img{aspect-ratio:1/.5}
+  .fgrid{grid-template-columns:1fr 1fr;gap:28px 0}.fc:nth-child(3){padding-left:0;border:0}.fc:nth-child(2){padding-right:0}
+  .cases{grid-template-columns:1fr 1fr}.host{grid-template-columns:230px minmax(0,1fr);gap:28px}.nums{grid-template-columns:1fr 1fr}
+  .apply{grid-template-columns:minmax(0,1fr) 380px}
+}
+@media (max-width:760px){
+  html{scroll-padding-top:66px}.wrap{width:calc(100% - 28px)}
+  .nav{height:54px;gap:8px}.logo{font-size:17px;gap:8px}.logo svg{width:27px;height:27px}.nav .btn{min-height:40px;padding:8px 14px;border-radius:10px}.lg{display:none}.sm{display:inline}
+  .hero{min-height:calc(100svh - 55px);padding:12px 0}.hero .wrap{grid-template-columns:minmax(0,1fr) minmax(104px,34%);grid-template-rows:minmax(124px,1fr) auto;gap:12px 14px;height:auto;min-height:0;margin-block:0;align-content:stretch;width:calc(100% - 28px)}
+  .hero .card{grid-area:2/1/3/3;padding:14px;border-radius:18px}.hero .ft,.ht p{display:none}.hp{border-radius:16px;max-height:300px}.hp img{object-position:50% 6%}
+  .ht{padding:0}.date{font-size:16px;margin-bottom:8px}h1{font-size:clamp(20px,6vw,27px)}
+  .hero form.lead{gap:8px}.hero .f input{height:46px}.hero .cks{gap:7px}.card{padding:20px 16px;border-radius:18px}
+  .day{grid-template-columns:minmax(0,1fr);padding:22px 16px 16px;gap:16px;border-radius:18px}.day>.sheet,.day>.pic{grid-column:auto}.dt0{display:flex;align-items:center;gap:14px}.dt0 b{font-size:58px}.dt0 span{margin:0}.pic img{aspect-ratio:1/.66}.sheet{padding:16px 14px}
+  .bsc button{padding:11px 2px}.out div{grid-template-columns:96px 1fr}
+  .fin{padding:22px 16px;border-radius:18px}.fin .top{display:block}.fin .btn{width:100%;margin-top:22px}.fin .top .btn{display:none}.fin>.btn{display:flex}
+  .fgrid{grid-template-columns:1fr;gap:0;margin-top:14px}.fc,.fc:nth-child(n){display:grid;grid-template-columns:104px minmax(0,1fr);gap:0 16px;align-items:center;padding:16px 0;border:0;border-top:1px solid var(--line)}.fc:first-child{border:0}.fc h3{margin:0;font-size:18px}.fc p{margin-top:5px}.v{height:58px}.v2{font-size:17px;letter-spacing:-.05em}.v3{font-size:0}.v1{gap:3px}
+  .cases{grid-template-columns:1fr;gap:10px}.host{grid-template-columns:1fr;padding:14px 14px 22px;gap:18px;border-radius:18px}.hi img{aspect-ratio:1/.86}.nums{gap:16px}
+  .qa{grid-template-columns:1fr;gap:18px}details p{padding-right:8px}
+  .apply{grid-template-columns:1fr;padding:10px;border-radius:18px}.apply .l{padding:20px 10px 10px}
+  footer .wrap{grid-template-columns:1fr}
+}
+@media (min-width:761px){.fin>.btn{display:none}}
+@media (max-width:400px){.yr{display:none}}
+@media (max-width:360px){.ck{font-size:15px}.hero .f input{height:43px}.logo span{font-size:16px}}
+
+.hv{position:relative;height:calc(100svh - 69px);min-height:560px;overflow:hidden;isolation:isolate;display:none}.hv.on{display:block}
+.hv .wrap{position:relative;height:100%}.hv h1{text-wrap:initial}
+.pick{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:60;display:flex;gap:4px;background:#161616;border-radius:14px;padding:5px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.pick button{border:0;background:none;color:#fff;font:600 15px/1 Inter,sans-serif;height:40px;padding:0 14px;border-radius:10px;cursor:pointer;white-space:nowrap}.pick button[aria-pressed=true]{background:#fff;color:#161616}
+.hv .ft{font-size:22px}
+/* 1 жест */
+.hva .wrap{display:block}.hva .card{position:absolute;right:0;top:50%;translate:0 -50%;width:384px}
+.hva .band{position:absolute;z-index:-2;top:0;bottom:0;left:508px;width:352px;background:var(--red)}
+.hva .man{position:absolute;z-index:-1;bottom:0;left:300px;height:min(620px,93%);width:auto;max-width:none}
+.hva .tx{position:absolute;left:0;bottom:0;height:min(620px,93%);width:500px;display:flex;flex-direction:column}
+.hva .when{font-size:38px;line-height:1.05;font-weight:800;letter-spacing:-.035em;color:var(--red);width:290px;padding-top:6px}
+.hva h1{font-size:50px;line-height:1.02;letter-spacing:-.04em;margin-top:auto;width:480px}.hva h1 span{display:block;font-size:24px;line-height:1.2;letter-spacing:-.02em;margin-top:14px;font-weight:700}
+.hva .d{color:var(--mute);width:390px;margin:16px 0 40px}
+/* 2 сцена */
+.hvb{background:#e7d5c6}.hvb .bgp{position:absolute;z-index:-1;height:max(112%,760px);width:auto;max-width:none;left:calc(50% - 860px);top:-2%;-webkit-mask:linear-gradient(90deg,#000 82%,transparent);mask:linear-gradient(90deg,#000 82%,transparent)}
+.hvb .wrap{display:grid;grid-template-columns:minmax(0,1fr) 384px;gap:32px;align-items:center;padding-left:420px}
+.hvb .when{color:var(--red);font-weight:800;font-size:19px;margin-bottom:14px}.hvb h1{font-size:42px;letter-spacing:-.04em;line-height:1.04}.hvb .d{margin-top:18px;font-size:17px;color:#3a332e;max-width:330px}
+.hvb .card{box-shadow:0 20px 60px rgba(90,50,30,.18)}
+/* 3 афиша */
+.hvc{background:var(--red);color:#fff}.hvc .wrap{display:grid;grid-template-columns:minmax(0,1fr) 384px;gap:28px;align-items:center}
+.hvc .po{position:relative;height:100%;isolation:isolate}.hvc .card{color:var(--ink)}
+.hvc h1{margin:0}.hvc h1 .t{position:absolute;left:0;top:30px;font-size:33px;line-height:1.05;letter-spacing:-.03em}
+.hvc h1 b{position:absolute;z-index:-2;left:-14px;top:52px;font-size:352px;line-height:.98;font-weight:900;letter-spacing:-.085em;white-space:nowrap}
+.hvc .po img{-webkit-mask:linear-gradient(90deg,#000 88%,transparent 99%);mask:linear-gradient(90deg,#000 88%,transparent 99%);position:absolute;z-index:-1;bottom:0;left:49%;translate:-50% 0;height:min(520px,70%);width:auto;max-width:none}
+.hvc .who{position:absolute;left:0;bottom:44px;font-size:21px;line-height:1.2;font-weight:700;width:150px}.hvc .when{position:absolute;right:0;bottom:44px;font-size:21px;line-height:1.2;font-weight:700;text-align:right}
+.hvc .btn.big{background:var(--ink)}.hvc .btn.big:hover{background:#000}
+/* 4 календарь */
+.hvd .wrap{display:grid;grid-template-columns:minmax(0,1fr) 384px;gap:44px;align-items:center}
+.hvd h1{font-size:46px;letter-spacing:-.04em;line-height:1.04;max-width:700px}
+.hvd .cal{display:grid;grid-template-columns:1.18fr 1fr 1fr 1fr;gap:0;margin-top:34px;align-items:end;height:282px}
+.hvd .ph{height:282px;border-radius:14px;overflow:hidden;rotate:-2deg;box-shadow:0 14px 34px rgba(0,0,0,.18);z-index:1}.hvd .ph img{width:100%;height:100%;object-fit:cover;object-position:50% 0}
+.hvd .sh{height:254px;margin-left:-6px;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 12px 30px rgba(0,0,0,.14);display:flex;flex-direction:column;align-items:center;text-align:center;position:relative}
+.hvd .sh:nth-child(2){rotate:1.500deg;z-index:2}.hvd .sh:nth-child(3){rotate:-1.500deg;z-index:3}.hvd .sh:nth-child(4){rotate:2deg;z-index:4}
+.hvd .sh i{font-style:normal;width:100%;background:var(--red);color:#fff;font-weight:700;font-size:16px;line-height:1;padding:14px 4px 13px}.hvd .sh::before,.hvd .sh::after{content:"";position:absolute;top:5px;width:7px;height:7px;border-radius:50%;background:var(--bg)}.hvd .sh::before{left:12px}.hvd .sh::after{right:12px}
+.hvd .sh b{font-size:112px;line-height:1;font-weight:800;letter-spacing:-.07em;margin:14px 0 auto;padding-right:.07em}.hvd .sh span{font-size:17px;line-height:1.2;font-weight:700;padding:0 10px 18px;min-height:60px;display:grid;align-items:end}
+.hvd .d{margin-top:30px;color:var(--mute);max-width:560px}
+/* 5 зал */
+.hve{background:var(--bg)}.hve .hall{position:absolute;z-index:-1;left:0;top:0;width:100%;height:59%;object-fit:cover;object-position:50% 24%}
+.hve .wrap{display:flex;flex-direction:column;justify-content:flex-end;gap:20px;padding-bottom:26px}
+.hve .tx{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:30px;align-items:end}.hve h1{font-size:42px;letter-spacing:-.04em;max-width:760px}.hve .when{font-size:21px;font-weight:800;color:var(--red);padding-bottom:5px}
+@media (min-width:1101px){.hve .card{padding:20px}.hve .ft{display:none}.hve form.lead{grid-template-columns:1fr 1fr 1.05fr 1.35fr;gap:12px}.hve .cks{grid-column:1/-1;grid-row:2;grid-template-columns:auto auto auto;justify-content:start;gap:8px 26px;margin:2px 0 0}.hve .btn.big{grid-column:4;grid-row:1;min-height:52px}.hve .msg{grid-column:1/-1}}
+@media (min-width:1101px) and (max-height:720px){.hva .card,.hvb .card,.hvc .card,.hvd .card{padding:18px 24px}.hva h1{font-size:44px}.hva .d{margin-bottom:20px}.hvd .cal,.hvd .ph{height:226px}.hvd .sh{height:204px}.hvd .sh b{font-size:84px;margin-top:10px}.hvd h1{font-size:38px}.hvc h1 b{font-size:300px}}
+@media (prefers-reduced-motion:no-preference){
+.hva.on .band{animation:bd .7s var(--ease) both;transform-origin:50% 100%}@keyframes bd{from{transform:scaleY(0)}}.hva.on .man{animation:mn .9s .15s var(--ease) both}@keyframes mn{from{opacity:0;transform:translate(60px,0)}}.hva.on .when{animation:up .6s .7s var(--ease) both}.hva.on h1{animation:up .7s .35s var(--ease) both}.hva.on .d{animation:up .7s .45s var(--ease) both}
+.hvb.on .tx>*{animation:up .8s var(--ease) both}.hvb.on h1{animation-delay:.1s!important}.hvb.on .d{animation-delay:.2s!important}
+.hvc.on h1 b{animation:dg 1s var(--ease) both}@keyframes dg{from{transform:translateY(40%);opacity:0}}.hvc.on .po img{animation:pr .9s .2s var(--ease) both}@keyframes pr{from{transform:translateY(12%);opacity:0}}
+.hvd.on .ph,.hvd.on .sh{animation:cl .7s var(--ease) both}.hvd.on .sh:nth-child(2){animation-delay:.15s}.hvd.on .sh:nth-child(3){animation-delay:.28s}.hvd.on .sh:nth-child(4){animation-delay:.41s}@keyframes cl{from{opacity:0;transform:translateY(-70px) rotate(-9deg)}}
+.hve.on .hall{animation:zoom 12s ease-out both}.hv .card{animation:up .8s .25s var(--ease) both}.hva .card{animation:up .8s .25s var(--ease) both}}
+@media (min-width:761px) and (max-width:1100px){.hv{min-height:900px;height:auto}.hv .wrap{display:flex!important;flex-direction:column;justify-content:flex-end;gap:24px;padding:24px 0 80px!important;min-height:900px}.hva .card,.hva .tx{position:static;translate:none;width:100%;height:auto}.hva .man{bottom:430px;height:400px;left:300px}.hva .band{bottom:0;left:auto;right:60px;width:300px;height:470px}.hvb .tx{padding-left:50%}.hvc .po{height:440px;flex:none}.hvc h1 b{font-size:300px}.hvc .po img{height:330px}.hve .hall{height:42%}}
+@media (max-width:760px){
+.hv{height:calc(100svh - 55px);min-height:560px}.hv .wrap{display:grid!important;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:10px;padding:10px 0 12px}.hv .card{position:static;translate:none;width:auto;padding:14px;border-radius:18px}.hv .ft,.hv .d{display:none}
+.hv form.lead{gap:8px}.hv .f input{height:44px}.hv .cks{gap:6px}.hv .btn.big{min-height:48px}
+.pick button{padding:0 12px;font-size:0}.pick button b{font-size:17px}
+.hva .tx{position:relative;width:auto;height:100%}.hva .when{font-size:21px;width:120px;padding-top:0}.hva h1{font-size:23px;width:190px;margin:auto 0 4px}.hva h1 span{font-size:16px;margin-top:6px;width:150px}
+.hva .wrap .man{grid-row:1;grid-column:1;position:absolute;left:auto;right:-6px;bottom:auto;top:12px;height:calc(100svh - 55px - 372px);max-height:300px;min-height:170px}.hva .band{left:auto;right:-14px;width:136px;bottom:auto;height:calc(100svh - 55px - 350px);max-height:322px}
+.hvb .bgp{height:calc(100svh - 55px - 318px);min-height:262px;left:-82px;top:0;-webkit-mask:linear-gradient(90deg,#000 78%,transparent);mask:linear-gradient(90deg,#000 78%,transparent)}.hvb .wrap{padding-left:0}.hvb{background:#e0cdbd}.hvb .tx{padding-left:49%;align-self:center}.hvb h1{font-size:21px}.hvb .when{font-size:16px;margin-bottom:6px}
+.hvc h1 .t{left:0;top:0;font-size:21px}.hvc h1 b{font-size:39vw;top:14px;left:-6px}.hvc .po img{height:78%}.hvc .who,.hvc .when{bottom:4px;font-size:16px;width:100px}.hvc .when{width:auto}
+.hvd h1{font-size:23px}.hvd .tx{display:flex;flex-direction:column;justify-content:space-evenly}.hvd .cal{margin-top:8px;height:140px}.hvd .ph{height:140px}.hvd .ph{margin:0}.hvd .sh{height:126px;border-radius:9px;margin-left:-3px}.hvd .ph{border-radius:9px}.hvd .sh i{font-size:0;padding:8px}.hvd .sh::before,.hvd .sh::after{display:none}.hvd .sh b{font-size:56px;margin:9px 0 auto}.hvd .sh span{font-size:0;min-height:0;padding:0}.hvd .sh span::after{content:"янв";font-size:15px;padding-bottom:8px}
+.hve .hall{height:calc(100svh - 55px - 446px);min-height:110px;object-position:22% 30%}.hve .wrap{align-content:end}.hve .tx{grid-template-columns:1fr;gap:4px;align-self:end}.hve h1{font-size:21px}.hve .when{font-size:16px;padding:0}
+}
+</style></head><body><header><div class="wrap nav">
+  <a class="logo" href="../#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#d4201a"/><path d="M6 24 15 10l4 6 2-3 6 11z" fill="#fff"/></svg><span>Стратсессия<span class="yr"> 2027</span></span></a>
+  <nav aria-label="Разделы"><a href="../#programma">Программа</a><a href="../#itog">Результат</a><a href="../#kejsy">Кейсы</a><a href="../#voprosy">Вопросы</a></nav>
+  <a class="btn" href="../#zayavka"><span class="lg">Присоединиться к&nbsp;стратсессии</span><span class="sm">Присоединиться</span></a>
+</div></header><main><section class="hv hva" data-k="1"><div class="wrap"><i class="band"></i><img class="man" src="img/jest.webp" width="868" height="894" alt="Александр Комягин показывает на даты стратсессии"><div class="tx"><p class="when">8, 9 и&nbsp;10 января</p><h1>Стратегическая сессия 2027 <span>с&nbsp;Александром Комягиным</span></h1><p class="d">За&nbsp;три дня подведёте итоги года, поставите цели и&nbsp;соберёте план, по&nbsp;которому проведёте 2027&nbsp;год.</p></div><div class="card"><form class="lead" novalidate>
+  <h2 class="ft">Присоединиться к&nbsp;стратсессии</h2>
+  <label class="f"><span>Имя</span><input name="name" autocomplete="name" required maxlength="80" placeholder="Имя"></label>
+  <label class="f"><span>Телефон</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="24" placeholder="Телефон"></label>
+  <label class="f"><span>Почта</span><input name="email" type="email" autocomplete="email" required maxlength="120" placeholder="Почта"></label>
+  <div class="cks">
+    <label class="ck"><input type="checkbox" name="offer" required><span>Принимаю условия <a href="https://aleksandrkomyagin.ru/oferta" target="_blank" rel="noopener">оферты</a></span></label>
+    <label class="ck"><input type="checkbox" name="pd" required><span>Согласен на&nbsp;<a href="https://aleksandrkomyagin.ru/soglasie" target="_blank" rel="noopener">обработку персональных данных</a> и&nbsp;с&nbsp;<a href="https://aleksandrkomyagin.ru/politic" target="_blank" rel="noopener">политикой</a></span></label>
+    <label class="ck"><input type="checkbox" name="news"><span>Согласен на&nbsp;<a href="https://aleksandrkomyagin.ru/soglasierassylki" target="_blank" rel="noopener">информационные рассылки</a></span></label>
+  </div>
+  <button class="btn gold big" type="submit">Присоединиться к&nbsp;стратсессии</button>
+  <p class="msg" role="alert"></p>
+</form></div></div></section><section class="hv hvb" data-k="2"><picture><source srcset="img/scena.avif" type="image/avif"><img class="bgp" src="img/scena.jpg" width="1400" height="934" alt="Александр Комягин на сцене"></picture><div class="wrap"><div class="tx"><p class="when">8, 9 и&nbsp;10 января, онлайн</p><h1>Стратегическая сессия 2027 с&nbsp;Александром Комягиным</h1><p class="d">За&nbsp;три дня подведёте итоги года, поставите цели и&nbsp;соберёте план, по&nbsp;которому проведёте 2027&nbsp;год.</p></div><div class="card"><form class="lead" novalidate>
+  <h2 class="ft">Присоединиться к&nbsp;стратсессии</h2>
+  <label class="f"><span>Имя</span><input name="name" autocomplete="name" required maxlength="80" placeholder="Имя"></label>
+  <label class="f"><span>Телефон</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="24" placeholder="Телефон"></label>
+  <label class="f"><span>Почта</span><input name="email" type="email" autocomplete="email" required maxlength="120" placeholder="Почта"></label>
+  <div class="cks">
+    <label class="ck"><input type="checkbox" name="offer" required><span>Принимаю условия <a href="https://aleksandrkomyagin.ru/oferta" target="_blank" rel="noopener">оферты</a></span></label>
+    <label class="ck"><input type="checkbox" name="pd" required><span>Согласен на&nbsp;<a href="https://aleksandrkomyagin.ru/soglasie" target="_blank" rel="noopener">обработку персональных данных</a> и&nbsp;с&nbsp;<a href="https://aleksandrkomyagin.ru/politic" target="_blank" rel="noopener">политикой</a></span></label>
+    <label class="ck"><input type="checkbox" name="news"><span>Согласен на&nbsp;<a href="https://aleksandrkomyagin.ru/soglasierassylki" target="_blank" rel="noopener">информационные рассылки</a></span></label>
+  </div>
+  <button class="btn gold big" type="submit">Присоединиться к&nbsp;стратсессии</button>
+  <p class="msg" role="alert"></p>
+</form></div></div></section><section class="hv hvc" data-k="3"><div class="wrap"><div class="po"><h1><span class="t">Стратегическая сессия</span><b>2027</b></h1><img src="img/portret.webp" alt="Александр Комягин"><p class="who">с&nbsp;Александром Комягиным</p><p class="when">8, 9, 10<br>января<br>онлайн</p></div><div class="card"><form class="lead" novalidate>
+  <h2 class="ft">Присоединиться к&nbsp;стратсессии</h2>
+  <label class="f"><span>Имя</span><input name="name" autocomplete="name" required maxlength="80" placeholder="Имя"></label>
+  <label class="f"><span>Телефон</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="24" placeholder="Телефон"></label>
+  <label class="f"><span>Почта</span><input name="email" type="email" autocomplete="email" required maxlength="120" placeholder="Почта"></label>
+  <div class="cks">
+    <label class="ck"><input type="checkbox" name="offer" required><span>Принимаю условия <a href="https://aleksandrkomyagin.ru/oferta" target="_blank" rel="noopener">оферты</a></span></label>
+    <label class="ck"><input type="checkbox" name="pd" required><span>Согласен на&nbsp;<a href="https://aleksandrkomyagin.ru/soglasie" target="_blank" rel="noopener">обработку персональных данных</a> и&nbsp;с&nbsp;<a href="https://aleksandrkomyagin.ru/politic" target="_blank" rel="noopener">политикой</a></span></label>
+    <label class="ck"><input type="checkbox" name="news"><span>Согласен на&nbsp;<a href="https://aleksandrkomyagin.ru/soglasierassylki" target="_blank" rel="noopener">информационные рассылки</a></span></label>
+  </div>
+  <button class="btn gold big" type="submit">Присоединиться к&nbsp;стратсессии</button>
+  <p class="msg" role="alert"></p>
+</form></div></div></section><section class="hv hvd" data-k="4"><div class="wrap"><div class="tx"><h1>Стратегическая сессия 2027 с&nbsp;Александром Комягиным</h1><div class="cal"><div class="ph"><picture><source srcset="../img/ak-main.avif" type="image/avif"><img src="../img/ak-main.jpg" alt="Александр Комягин"></picture></div><div class="sh"><i>пятница</i><b>8</b><span>Итоги 2026</span></div><div class="sh"><i>суббота</i><b>9</b><span>Цели и&nbsp;показатели</span></div><div class="sh"><i>воскресенье</i><b>10</b><span>План и&nbsp;разборы</span></div></div><p class="d">Январь 2027, онлайн. Каждый день заканчивается готовым документом по&nbsp;вашему бизнесу.</p></div><div class="card"><form class="lead" novalidate>
+  <h2 class="ft">Присоединиться к&nbsp;стратсессии</h2>
+  <label class="f"><span>Имя</span><input name="name" autocomplete="name" required maxlength="80" placeholder="Имя"></label>
+  <label class="f"><span>Телефон</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="24" placeholder="Телефон"></label>
+  <label class="f"><span>Почта</span><input name="email" type="email" autocomplete="email" required maxlength="120" placeholder="Почта"></label>
+  <div class="cks">
+    <label class="ck"><input type="checkbox" name="offer" required><span>Принимаю условия <a href="https://aleksandrkomyagin.ru/oferta" target="_blank" rel="noopener">оферты</a></span></label>
+    <label class="ck"><input type="checkbox" name="pd" required><span>Согласен на&nbsp;<a href="https://aleksandrkomyagin.ru/soglasie" target="_blank" rel="noopener">обработку персональных данных</a> и&nbsp;с&nbsp;<a href="https://aleksandrkomyagin.ru/politic" target="_blank" rel="noopener">политикой</a></span></label>
+    <label class="ck"><input type="checkbox" name="news"><span>Согласен на&nbsp;<a href="https://aleksandrkomyagin.ru/soglasierassylki" target="_blank" rel="noopener">информационные рассылки</a></span></label>
+  </div>
+  <button class="btn gold big" type="submit">Присоединиться к&nbsp;стратсессии</button>
+  <p class="msg" role="alert"></p>
+</form></div></div></section><section class="hv hve" data-k="5"><picture><source srcset="img/zal.avif" type="image/avif"><img class="hall" src="img/zal.jpg" width="1400" height="873" alt="Александр Комягин выступает перед залом"></picture><div class="wrap"><div class="tx"><h1>Стратегическая сессия 2027 с&nbsp;Александром Комягиным</h1><p class="when">8, 9 и&nbsp;10 января, онлайн</p></div><div class="card"><form class="lead" novalidate>
+  <h2 class="ft">Присоединиться к&nbsp;стратсессии</h2>
+  <label class="f"><span>Имя</span><input name="name" autocomplete="name" required maxlength="80" placeholder="Имя"></label>
+  <label class="f"><span>Телефон</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="24" placeholder="Телефон"></label>
+  <label class="f"><span>Почта</span><input name="email" type="email" autocomplete="email" required maxlength="120" placeholder="Почта"></label>
+  <div class="cks">
+    <label class="ck"><input type="checkbox" name="offer" required><span>Принимаю условия <a href="https://aleksandrkomyagin.ru/oferta" target="_blank" rel="noopener">оферты</a></span></label>
+    <label class="ck"><input type="checkbox" name="pd" required><span>Согласен на&nbsp;<a href="https://aleksandrkomyagin.ru/soglasie" target="_blank" rel="noopener">обработку персональных данных</a> и&nbsp;с&nbsp;<a href="https://aleksandrkomyagin.ru/politic" target="_blank" rel="noopener">политикой</a></span></label>
+    <label class="ck"><input type="checkbox" name="news"><span>Согласен на&nbsp;<a href="https://aleksandrkomyagin.ru/soglasierassylki" target="_blank" rel="noopener">информационные рассылки</a></span></label>
+  </div>
+  <button class="btn gold big" type="submit">Присоединиться к&nbsp;стратсессии</button>
+  <p class="msg" role="alert"></p>
+</form></div></div></section></main><div class="pick" role="group" aria-label="Варианты главного блока"><button type="button" aria-pressed="false" data-k="1"><b>1</b> Жест</button><button type="button" aria-pressed="false" data-k="2"><b>2</b> Сцена</button><button type="button" aria-pressed="false" data-k="3"><b>3</b> Афиша</button><button type="button" aria-pressed="false" data-k="4"><b>4</b> Календарь</button><button type="button" aria-pressed="false" data-k="5"><b>5</b> Зал</button></div>
+<script>(function(){var S=document.querySelectorAll('.hv'),B=document.querySelectorAll('.pick button');function go(k){S.forEach(function(s){s.classList.toggle('on',s.dataset.k==k)});B.forEach(function(b){b.setAttribute('aria-pressed',b.dataset.k==k)});history.replaceState(0,'','?v='+k)}B.forEach(function(b){b.onclick=function(){go(b.dataset.k)}});addEventListener('keydown',function(e){if(/^[1-5]$/.test(e.key)&&!/INPUT/.test(e.target.tagName))go(e.key)});document.querySelectorAll('form').forEach(function(f){f.onsubmit=function(e){e.preventDefault()}});go((location.search.match(/v=([1-5])/)||[0,1])[1])})()</script></body></html>

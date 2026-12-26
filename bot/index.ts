@@ -280,6 +280,11 @@ async function teamCmd(m: any): Promise<boolean> {
     const id = newId(); db.run("INSERT INTO leads(id,created,name,phone,email,news,site,offer,media,probe,test,paid,amount,tx,sheet,sheetpaid,amofail) VALUES(?,?,?,?,?,0,?,1,0,1,1,?,?,'проба',1,1,99)", [id, now(), arg.slice(0, 40) || "Проба", "70000000000", "demo@demo.ru", SITE, now(), String(PRICE)]);
     await say(c, `Пробная ссылка, работает для одного человека. Бот поведёт его так, будто он только что оплатил:\nhttps://t.me/${BOT}?start=${id}`); return true;
   }
+  if (name === "/channel") { // привязать закрытый канал вручную, если бот стал администратором до запуска
+    const me = await tg("getMe", {}), ch = await tg("getChat", { chat_id: arg }), mb = me.ok && ch.ok ? await tg("getChatMember", { chat_id: arg, user_id: me.result.id }) : { ok: false };
+    if (!mb.ok || mb.result.status !== "administrator" || !mb.result.can_invite_users || ch.result.type !== "channel") { await say(c, "Не вижу такой канал или у меня нет права добавлять участников."); return true; }
+    setkv("channel", String(ch.result.id)); setkv("channelname", ch.result.title || "канал"); await say(c, `Закрытый канал подключён: ${esc(ch.result.title)}`); return true;
+  }
   if (name === "/stats") {
     const s = db.query("SELECT COUNT(*) a, SUM(opened>0) o, SUM(done>0) r, SUM(joined>0) j, SUM(razbor='хочет') z, SUM(paid>0) p, SUM(sheet=0) ns, SUM(amo IS NULL) na FROM leads WHERE probe=0").get() as any;
     await say(c, `Заявок: ${s.a}\nОткрыли бота: ${s.o || 0}\nОплатили: ${s.p || 0}\nЗаполнили анкету: ${s.r || 0}\nВ закрытом канале: ${s.j || 0}\nХотят на разбор: ${s.z || 0}${s.ns ? `\nНе дошли до таблицы: ${s.ns}` : ""}${s.na ? `\nНе дошли до amoCRM: ${s.na}` : ""}\n\nНачало: ${esc(kv("time") || "не задано")}\nZoom: ${esc(kv("zoom") || "не задан")}\nЗакрытый канал: ${esc(kv("channelname") || "не подключён")}`); return true;
