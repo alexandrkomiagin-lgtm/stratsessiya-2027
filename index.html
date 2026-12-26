@@ -192,7 +192,8 @@ footer .fine{grid-column:1/-1;border-top:1px solid #3a3a3a;padding-top:24px;colo
 }
 @media (min-width:701px) and (max-width:1020px){.hero .wrap{grid-template-columns:minmax(0,1fr) 350px}}
 .stage>*{flex:none}
-@media (min-width:701px) and (max-width:1020px){.stage img{right:auto;left:50%;transform:none!important;translate:-50% 0;height:62%;animation:none!important}.stage::before{background:linear-gradient(180deg,rgba(8,5,4,0) 35%,#080504 60%)}}
+@media (max-width:1120px){.nav{grid-template-columns:1fr auto}.nav nav{display:none}}
+@media (min-width:701px) and (max-width:1020px),(min-width:701px) and (max-aspect-ratio:5/4){.stage img{right:auto;left:50%;transform:none!important;translate:-50% 0;height:64%;min-width:100%;object-position:50% 0;animation:none!important}.stage::before{background:linear-gradient(180deg,rgba(8,5,4,0) 35%,#080504 60%)}}
 @media (max-width:430px){.yr{display:none}}@media (max-width:370px){h1{font-size:24px;max-width:9em!important}.stage img{right:-70px!important}}
 @media (max-width:700px){
   .stage h1{max-width:none}
