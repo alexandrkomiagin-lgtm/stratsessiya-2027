@@ -6,8 +6,8 @@ const TG = `${E.TG_API || "https://api.telegram.org"}/bot${E.BOT_TOKEN || ""}`;
 const AMO = E.AMO_API || `https://${E.AMO_DOMAIN || "aleksandrkomiagin.amocrm.ru"}`;
 const SHEET = E.SHEET_URL || "";
 const TEAM = (E.TEAM_USERNAMES || "").toLowerCase().split(",").map((s) => s.trim().replace(/^@/, "")).filter(Boolean);
-const ORIGINS = (E.ORIGINS || "https://alexandrkomiagin-lgtm.github.io").split(",").map((s) => s.trim());
-const SITE = "https://alexandrkomiagin-lgtm.github.io/stratsessiya-2027/";
+const ORIGINS = (E.ORIGINS || "https://alexandrkomiagin-lgtm.github.io,https://stratsession1.aleksandrkomyagin.ru,https://stratsession2.aleksandrkomyagin.ru,https://stratsession3.aleksandrkomyagin.ru").split(",").map((s) => s.trim());
+const SITE = E.SITE_URL || "https://stratsession3.aleksandrkomyagin.ru/";
 const OFFER = "https://aleksandrkomyagin.ru/oferta", POLICY = "https://aleksandrkomyagin.ru/politic", CONSENT = "https://aleksandrkomyagin.ru/soglasie";
 const PRICE = +(E.PRICE || 10000), CP_ID = E.CP_PUBLIC_ID || "", LIVE = E.CP_MODE === "live"; // в тестовом режиме окно оплаты открывается всем, но доступ даёт только проверочной заявке (?probe=1)
 const canPay = (l: any) => !!CP_ID && !l.paid;
