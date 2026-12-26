@@ -451,6 +451,20 @@ Bun.serve({
   },
 });
 console.log("Приём заявок запущен");
-setInterval(() => { runChain().catch((e) => console.error("chain", String(e))); sync().catch(() => {}); }, +(E.TICK || 60000));
+// Сами перепроверяем неоплаченные заявки: уведомления боевого терминала могут уходить на другой адрес, а человек мог закрыть страницу после оплаты
+let sweeping = false; const swept = new Map<string, number>();
+async function sweep() {
+  if (sweeping || !CP_ID || !E.CP_SECRET) return;
+  sweeping = true;
+  try {
+    const t = now();
+    for (const l of db.query("SELECT * FROM leads WHERE paid IS NULL OR paid=0 ORDER BY created DESC LIMIT 500").all() as Lead[]) {
+      const age = t - l.created;
+      if (age > 21 * 24 * H || t - (swept.get(l.id) || 0) < (age < 2 * H ? 0 : 0.5 * H)) continue;
+      swept.set(l.id, t); await verify(l); await sleep(150);
+    }
+  } finally { sweeping = false; }
+}
+setInterval(() => { sweep().catch((e) => console.error("sweep", String(e))); runChain().catch((e) => console.error("chain", String(e))); sync().catch(() => {}); }, +(E.TICK || 60000));
 if (LIVE && !kv("live_at")) setkv("live_at", String(now()));
 sync(); poll();
