@@ -23,6 +23,9 @@ CREATE INDEX IF NOT EXISTS leads_chat ON leads(chat);
 CREATE TABLE IF NOT EXISTS sent(lead TEXT, key TEXT, at INTEGER, PRIMARY KEY(lead,key));
 CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT);
 CREATE TABLE IF NOT EXISTS relay(chat INTEGER, msg INTEGER, target INTEGER, PRIMARY KEY(chat,msg));`);
+// База на сервере могла быть создана прошлой версией: добавляем недостающие колонки
+{ const have = new Set((db.query("PRAGMA table_info(leads)").all() as any[]).map((c) => c.name));
+  for (const [c, t] of Object.entries({ sheetpaid: "INTEGER DEFAULT 0", offer: "INTEGER", media: "INTEGER", tx: "TEXT", amount: "TEXT", test: "INTEGER", invite: "TEXT", joined: "INTEGER", done: "INTEGER", probe: "INTEGER DEFAULT 0" })) if (!have.has(c)) db.exec(`ALTER TABLE leads ADD COLUMN ${c} ${t}`); }
 const kv = (k: string) => (db.query("SELECT v FROM kv WHERE k=?").get(k) as any)?.v ?? "";
 const setkv = (k: string, v: string) => db.run("INSERT INTO kv VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", [k, v]);
 type Lead = Record<string, any>;
