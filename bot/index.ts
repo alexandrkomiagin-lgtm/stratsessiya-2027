@@ -275,13 +275,17 @@ async function teamCmd(m: any): Promise<boolean> {
     const r = db.query("SELECT target FROM relay WHERE chat=? AND msg=?").get(c, m.reply_to_message.message_id) as any;
     if (r && !name.startsWith("/")) { const s = await say(r.target, esc(m.text || "")); db.run("UPDATE leads SET lastmsg=? WHERE chat=?", [now(), r.target]); await say(c, s.ok ? "Ответ отправлен." : "Не доставлено: человек остановил бота."); return true; }
   }
-  if (name === "/team") { setkv("team", String(c)); await say(c, "Уведомления о заявках, регистрациях и вопросах будут приходить сюда.\n\nОтветить участнику: ответьте (Reply) на его карточку.\n/stats сколько заявок и регистраций\n/list список заявок и оплат\n/paid 79991234567 отметить оплату, которая пришла мимо сайта\n/time 11:00 по Москве\n/zoom ссылка (уходит только тем, у кого отмечена оплата)\n/send текст: рассылка тем, кто оплатил"); return true; }
+  if (name === "/team") { setkv("team", String(c)); await say(c, "Уведомления о заявках, регистрациях и вопросах будут приходить сюда.\n\nОтветить участнику: ответьте (Reply) на его карточку.\n/stats сколько заявок и регистраций\n/list список заявок и оплат\n/demo Имя: пробная ссылка, чтобы пройти путь после оплаты\n/paid 79991234567 отметить оплату, которая пришла мимо сайта\n/time 11:00 по Москве\n/zoom ссылка (уходит только тем, у кого отмечена оплата)\n/send текст: рассылка тем, кто оплатил"); return true; }
+  if (name === "/demo") { // пробный проход воронки: как будто человек уже оплатил; в таблицу, amo и статистику не попадает
+    const id = newId(); db.run("INSERT INTO leads(id,created,name,phone,email,news,site,offer,media,probe,test,paid,amount,tx,sheet,sheetpaid,amofail) VALUES(?,?,?,?,?,0,?,1,0,1,1,?,?,'проба',1,1,99)", [id, now(), arg.slice(0, 40) || "Проба", "70000000000", "demo@demo.ru", SITE, now(), String(PRICE)]);
+    await say(c, `Пробная ссылка, работает для одного человека. Бот поведёт его так, будто он только что оплатил:\nhttps://t.me/${BOT}?start=${id}`); return true;
+  }
   if (name === "/stats") {
-    const s = db.query("SELECT COUNT(*) a, SUM(opened>0) o, SUM(done>0) r, SUM(joined>0) j, SUM(razbor='хочет') z, SUM(paid>0) p, SUM(sheet=0) ns, SUM(amo IS NULL) na FROM leads").get() as any;
+    const s = db.query("SELECT COUNT(*) a, SUM(opened>0) o, SUM(done>0) r, SUM(joined>0) j, SUM(razbor='хочет') z, SUM(paid>0) p, SUM(sheet=0) ns, SUM(amo IS NULL) na FROM leads WHERE probe=0").get() as any;
     await say(c, `Заявок: ${s.a}\nОткрыли бота: ${s.o || 0}\nОплатили: ${s.p || 0}\nЗаполнили анкету: ${s.r || 0}\nВ закрытом канале: ${s.j || 0}\nХотят на разбор: ${s.z || 0}${s.ns ? `\nНе дошли до таблицы: ${s.ns}` : ""}${s.na ? `\nНе дошли до amoCRM: ${s.na}` : ""}\n\nНачало: ${esc(kv("time") || "не задано")}\nZoom: ${esc(kv("zoom") || "не задан")}\nЗакрытый канал: ${esc(kv("channelname") || "не подключён")}`); return true;
   }
   if (name === "/list") {
-    const r = db.query("SELECT * FROM leads ORDER BY paid IS NULL, created").all() as Lead[];
+    const r = db.query("SELECT * FROM leads WHERE probe=0 ORDER BY paid IS NULL, created").all() as Lead[];
     const lines = r.map((l, i) => `${i + 1}. ${esc(l.name)}, +${esc(l.phone)}${l.username ? ", @" + esc(l.username) : ""}${l.razbor === "хочет" ? ", разбор" : ""}${l.paid ? ", оплачено" : ", не оплачено"}`);
     for (let i = 0; i < Math.max(1, lines.length); i += 40) await say(c, lines.slice(i, i + 40).join("\n") || "Заявок пока нет."); return true;
   }
