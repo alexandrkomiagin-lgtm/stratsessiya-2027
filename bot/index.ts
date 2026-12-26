@@ -20,14 +20,14 @@ const db = new Database(E.DB || "/data/bot.sqlite", { create: true });
 db.exec(`PRAGMA journal_mode=WAL;
 CREATE TABLE IF NOT EXISTS leads(id TEXT PRIMARY KEY, created INTEGER, name TEXT, phone TEXT, email TEXT, tg TEXT, mode TEXT, biz TEXT, news INTEGER, site TEXT,
  chat INTEGER, username TEXT, opened INTEGER, registered INTEGER, paid INTEGER, stopped INTEGER DEFAULT 0, razbor TEXT, niche TEXT, revenue TEXT, question TEXT,
- step TEXT, lastmsg INTEGER DEFAULT 0, sheet INTEGER DEFAULT 0, sheetpaid INTEGER DEFAULT 0, offer INTEGER, media INTEGER, tx TEXT, amount TEXT, test INTEGER, invite TEXT, joined INTEGER, done INTEGER, probe INTEGER DEFAULT 0, payurl TEXT, amo INTEGER, amofail INTEGER DEFAULT 0, amostage TEXT, amonote TEXT);
+ step TEXT, lastmsg INTEGER DEFAULT 0, sheet INTEGER DEFAULT 0, sheetpaid INTEGER DEFAULT 0, offer INTEGER, media INTEGER, tx TEXT, amount TEXT, test INTEGER, invite TEXT, joined INTEGER, done INTEGER, probe INTEGER DEFAULT 0, payurl TEXT, refcode TEXT, refby TEXT, refpaid INTEGER DEFAULT 0, amo INTEGER, amofail INTEGER DEFAULT 0, amostage TEXT, amonote TEXT);
 CREATE INDEX IF NOT EXISTS leads_chat ON leads(chat);
 CREATE TABLE IF NOT EXISTS sent(lead TEXT, key TEXT, at INTEGER, PRIMARY KEY(lead,key));
 CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT);
 CREATE TABLE IF NOT EXISTS relay(chat INTEGER, msg INTEGER, target INTEGER, PRIMARY KEY(chat,msg));`);
 // База на сервере могла быть создана прошлой версией: добавляем недостающие колонки
 { const have = new Set((db.query("PRAGMA table_info(leads)").all() as any[]).map((c) => c.name));
-  for (const [c, t] of Object.entries({ sheetpaid: "INTEGER DEFAULT 0", offer: "INTEGER", media: "INTEGER", tx: "TEXT", amount: "TEXT", test: "INTEGER", invite: "TEXT", joined: "INTEGER", done: "INTEGER", probe: "INTEGER DEFAULT 0", payurl: "TEXT" })) if (!have.has(c)) db.exec(`ALTER TABLE leads ADD COLUMN ${c} ${t}`); }
+  for (const [c, t] of Object.entries({ sheetpaid: "INTEGER DEFAULT 0", offer: "INTEGER", media: "INTEGER", tx: "TEXT", amount: "TEXT", test: "INTEGER", invite: "TEXT", joined: "INTEGER", done: "INTEGER", probe: "INTEGER DEFAULT 0", payurl: "TEXT", refcode: "TEXT", refby: "TEXT", refpaid: "INTEGER DEFAULT 0" })) if (!have.has(c)) db.exec(`ALTER TABLE leads ADD COLUMN ${c} ${t}`); }
 const kv = (k: string) => (db.query("SELECT v FROM kv WHERE k=?").get(k) as any)?.v ?? "";
 const setkv = (k: string, v: string) => db.run("INSERT INTO kv VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", [k, v]);
 type Lead = Record<string, any>;
@@ -59,7 +59,7 @@ async function team(text: string, rows?: Btn[], target?: number) {
   if (r.ok && target) db.run("INSERT OR REPLACE INTO relay VALUES(?,?,?)", [c, r.result.message_id, target]);
 }
 const card = (l: Lead) => [`<b>${esc(l.name)}</b>`, l.phone && `Телефон: +${esc(l.phone)}`, l.email && `Почта: ${esc(l.email)}`, (l.username || l.tg) && `Telegram: @${esc(String(l.username || l.tg).replace(/^@/, ""))}`,
-  l.razbor && `Разбор: ${esc(l.razbor)}`, (l.niche || l.biz) && `Бизнес: ${esc(l.niche || l.biz)}`, l.revenue && `Выручка в месяц: ${esc(l.revenue)}`, l.question && `Вопрос на 2027: ${esc(l.question)}`].filter(Boolean).join("\n");
+  l.razbor && `Разбор: ${esc(l.razbor)}`, (l.niche || l.biz) && `Бизнес: ${esc(l.niche || l.biz)}`, l.revenue && `Выручка в месяц: ${esc(l.revenue)}`, l.question && `Вопрос на 2027: ${esc(l.question)}`, l.refby && `Пригласил: ${esc(byId(l.refby)?.name || "")}`].filter(Boolean).join("\n");
 
 // ---------- Тексты ----------
 const PROGRAM = `<b>Программа стратегической сессии</b>
@@ -82,16 +82,35 @@ const PREP = `<b>Что подготовить к 8 января</b>
 
 Всё это нужно вам самим на сессии, присылать сюда ничего не надо.`;
 const MENU: Btn[] = [[["Программа по дням", "program"], ["Что подготовить", "prep"]], [["Задать вопрос", "ask"]]];
-const share = (l: Lead) => `https://t.me/share/url?url=${encodeURIComponent(home(l))}&text=${encodeURIComponent("Иду на стратегическую сессию с Александром Комягиным: 8, 9 и 10 января, онлайн. За три дня соберём итоги года, цели и план на 2027. Пойдём вместе?")}`;
-const DOORS = (l: Lead): Btn[] => [...(l.joined ? [] : [[["Попасть в канал стратсессии", l.invite || "reg"]] as Btn]), [["Пригласить друга", share(l)]], ...MENU];
-const FACTS = `8, 9 и 10 января, онлайн в Zoom\n10 000 ₽ за все три дня`;
+// Рефералка: личная ссылка на сайт, 10% с каждой оплаты друга
+const PCT = +(E.REF_PCT || 10), rub = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, " ") + " ₽";
+const cutOf = (f: Lead) => Math.round((+f.amount || PRICE) * PCT / 100);
+const friends = (l: Lead) => db.query("SELECT * FROM leads WHERE refby=? AND paid>0 AND COALESCE(test,0)=0").all(l.id) as Lead[];
+function refLink(l: Lead) {
+  if (!l.refcode) { const a = "abcdefghjkmnpqrstuvwxyz23456789"; let k = ""; do { k = Array.from(crypto.getRandomValues(new Uint8Array(6)), (x) => a[x % a.length]).join(""); } while (db.query("SELECT 1 FROM leads WHERE refcode=?").get(k)); l = upd(l.id, { refcode: k }); }
+  return `${home(l)}?ref=${l.refcode}`;
+}
+async function refMsg(l: Lead) {
+  if (!l.paid) return say(l.chat, "Личная ссылка для друзей появится сразу после оплаты участия.", startKb(l));
+  const u = refLink(l), f = friends(l), sum = f.reduce((a, x) => a + cutOf(x), 0);
+  return say(l.chat, `<b>Пригласите друга и получите ${PCT}%</b>\n\nЗа каждого, кто оплатит участие по вашей ссылке, вам начислим ${PCT}%: ${rub(PRICE * PCT / 100)}.\n\nВаша личная ссылка:\n${esc(u)}\n\nОплатили по ней: ${f.length}\nНачислено: ${rub(sum)}`,
+    [[["Отправить другу", `https://t.me/share/url?url=${encodeURIComponent(u)}&text=${encodeURIComponent("Иду на стратегическую сессию с Александром Комягиным: 8, 9 и 10 января, онлайн. За три дня соберём итоги года, цели и план на 2027. Пойдём вместе?")}`]]]);
+}
+async function reward(f: Lead) {
+  const l = f.refby && !f.test ? byId(f.refby) : null; if (!l) return;
+  const fr = friends(l), sum = fr.reduce((a, x) => a + cutOf(x), 0);
+  if (l.chat) await say(l.chat, `${first(l)}, по вашей ссылке оплатили участие. Начислили вам ${rub(cutOf(f))}.\n\nВсего оплатили: ${fr.length}, начислено: ${rub(sum)}. По выплате вам напишет команда.`);
+  await team(`Рефералка: ${esc(l.name)}, +${esc(l.phone)} привёл участника ${esc(f.name)}. Начислено ${rub(cutOf(f))}, список: /refs`, undefined, l.chat || undefined);
+}
+const DOORS = (l: Lead): Btn[] => [...(l.joined ? [] : [[["Попасть в канал стратсессии", l.invite || "reg"]] as Btn]), [["Пригласить друга", "ref"]], ...MENU];
+const FACTS = "8, 9 и 10 января, онлайн в Zoom";
 const when = () => (kv("time") ? `\nНачало: ${esc(kv("time"))}` : "");
 const zoom = (l: Lead) => (l.paid && kv("zoom") ? `\n\nСсылка на Zoom: ${esc(kv("zoom"))}` : "");
 
 const WELCOME = (l: Lead) => l.paid
   ? `${first(l)}, оплату получили, место за вами.\n\n${FACTS}${when()}\n\n${l.joined ? "Вы уже в закрытом канале, все ссылки и материалы там." : "Зайдите в закрытый канал по кнопке ниже. Там будут время начала, ссылка на Zoom и материалы. Ссылка личная и сработает один раз."}`
   : `${first(l)}, здравствуйте! Это бот стратегической сессии с Александром Комягиным. Вашу заявку получили.\n\n${FACTS}\n\n${canPay(l) ? "Осталось оплатить участие. Как только оплата пройдёт, здесь появится кнопка в закрытый канал." : "Кнопка оплаты придёт сюда, в этот чат. После оплаты здесь же откроется закрытый канал."}`;
-const startKb = (l: Lead): Btn[] => (l.paid ? DOORS(l) : !canPay(l) ? MENU : [[["Оплатить 10 000 ₽", payLink(l)]], ...MENU]);
+const startKb = (l: Lead): Btn[] => (l.paid ? DOORS(l) : !canPay(l) ? MENU : [[["Оплатить участие", payLink(l)]], ...MENU]);
 
 // Цепочка сообщений. who: new = оплатил, но ещё не в канале; reg = в канале
 const msk = (d: string) => Date.parse(d + "+03:00");
@@ -147,7 +166,7 @@ async function runChain() {
 }
 
 // ---------- Google Таблица и amoCRM ----------
-const srcLine = (l: Lead) => ["Стратсессия 8-10 января", l.mode, l.tg && `Telegram: ${l.tg}`, l.biz && `Бизнес: ${l.biz}`, l.site].filter(Boolean).join(" | ");
+const srcLine = (l: Lead) => ["Стратсессия 8-10 января", l.mode, l.tg && `Telegram: ${l.tg}`, l.biz && `Бизнес: ${l.biz}`, l.refby && `Пригласил: ${byId(l.refby)?.name || ""}`, l.site].filter(Boolean).join(" | ");
 async function toSheet(l: Lead, paid = false) {
   if (!SHEET) return;
   const r = await fetch(SHEET, { method: "POST", body: JSON.stringify({ name: String(l.name).replace(/^[=+\-@\s]+/, ""), phone: l.phone, email: l.email, offerAgreement: !!l.offer, personalDataAgreement: true, mailingAgreement: !!l.news, mediaAgreement: !!l.media, source: paid ? `ОПЛАТА ${l.amount || PRICE} ₽${l.test ? " (ТЕСТ)" : ""} | операция ${l.tx} | ${srcLine(l)}` : srcLine(l) }), signal: AbortSignal.timeout(30000) });
@@ -243,6 +262,7 @@ async function markPaid(l: Lead, o: Lead) {
   sync();
   team(`${l.test ? "ТЕСТОВАЯ оплата" : "Оплата"} ${l.amount || PRICE} ₽\n${card(l)}`, undefined, l.chat || undefined).catch(() => {});
   if (l.chat) { l = await door(l); await say(l.chat, WELCOME(l), startKb(l)); }
+  await reward(l).catch((e) => console.error("ref", String(e)));
   return l;
 }
 const isTeam = (m: any) => m.chat.type === "private" ? TEAM.includes((m.from?.username || "").toLowerCase()) : String(m.chat.id) === kv("team");
@@ -252,7 +272,7 @@ async function teamCmd(m: any): Promise<boolean> {
     const r = db.query("SELECT target FROM relay WHERE chat=? AND msg=?").get(c, m.reply_to_message.message_id) as any;
     if (r && !name.startsWith("/")) { const s = await say(r.target, esc(m.text || "")); db.run("UPDATE leads SET lastmsg=? WHERE chat=?", [now(), r.target]); await say(c, s.ok ? "Ответ отправлен." : "Не доставлено: человек остановил бота."); return true; }
   }
-  if (name === "/team") { setkv("team", String(c)); await say(c, "Уведомления о заявках, оплатах и вопросах будут приходить сюда.\n\nОтветить участнику: ответьте (Reply) на его карточку.\n/stats сколько заявок и оплат\n/list список заявок и оплат\n/demo Имя: пробная ссылка, чтобы пройти путь после оплаты\n/paid 79991234567 отметить оплату, которая пришла мимо сайта\n/time 11:00 по Москве\n/zoom ссылка (уходит только тем, у кого отмечена оплата)\n/send текст: рассылка тем, кто оплатил"); return true; }
+  if (name === "/team") { setkv("team", String(c)); await say(c, "Уведомления о заявках, оплатах и вопросах будут приходить сюда.\n\nОтветить участнику: ответьте (Reply) на его карточку.\n/stats сколько заявок и оплат\n/list список заявок и оплат\n/refs кто привёл друзей и сколько к выплате\n/payout 79991234567 отметить, что вознаграждение выплатили\n/demo Имя: пробная ссылка, чтобы пройти путь после оплаты\n/paid 79991234567 отметить оплату, которая пришла мимо сайта\n/time 11:00 по Москве\n/zoom ссылка (уходит только тем, у кого отмечена оплата)\n/send текст: рассылка тем, кто оплатил"); return true; }
   if (name === "/demo") { // пробный проход воронки: как будто человек уже оплатил; в таблицу, amo и статистику не попадает
     const id = newId(); db.run("INSERT INTO leads(id,created,name,phone,email,news,site,offer,media,probe,test,paid,amount,tx,sheet,sheetpaid,amofail) VALUES(?,?,?,?,?,0,?,1,0,1,1,?,?,'проба',1,1,99)", [id, now(), arg.slice(0, 40) || "Проба", "70000000000", "demo@demo.ru", SITE, now(), String(PRICE)]);
     await say(c, `Пробная ссылка, работает для одного человека. Бот поведёт его так, будто он только что оплатил:\nhttps://t.me/${BOT}?start=${id}`); return true;
@@ -261,6 +281,16 @@ async function teamCmd(m: any): Promise<boolean> {
     const me = await tg("getMe", {}), ch = await tg("getChat", { chat_id: arg }), mb = me.ok && ch.ok ? await tg("getChatMember", { chat_id: arg, user_id: me.result.id }) : { ok: false };
     if (!mb.ok || mb.result.status !== "administrator" || !mb.result.can_invite_users || ch.result.type !== "channel") { await say(c, "Не вижу такой канал или у меня нет права добавлять участников."); return true; }
     setkv("channel", String(ch.result.id)); setkv("channelname", ch.result.title || "канал"); await say(c, `Закрытый канал подключён: ${esc(ch.result.title)}`); return true;
+  }
+  if (name === "/refs") {
+    const r = db.query("SELECT DISTINCT refby FROM leads WHERE refby IS NOT NULL AND paid>0 AND COALESCE(test,0)=0").all() as any[];
+    const lines = r.map((x) => byId(x.refby)).filter(Boolean).map((l: any) => { const f = friends(l), due = f.filter((x) => !x.refpaid).reduce((a, x) => a + cutOf(x), 0); return `${esc(l.name)}, +${esc(l.phone)}${l.username ? ", @" + esc(l.username) : ""}: привёл ${f.length}, к выплате ${rub(due)}`; });
+    for (let i = 0; i < Math.max(1, lines.length); i += 40) await say(c, lines.slice(i, i + 40).join("\n") || "По реферальным ссылкам оплат пока нет."); return true;
+  }
+  if (name === "/payout") {
+    const d = arg.replace(/\D/g, "").slice(-10), l = d.length === 10 ? (db.query("SELECT * FROM leads WHERE phone LIKE ? AND id IN (SELECT refby FROM leads) ORDER BY created DESC LIMIT 1").get("%" + d) as Lead) : null, due = l ? friends(l).filter((x) => !x.refpaid) : [];
+    if (!l || !due.length) { await say(c, "Нет начислений к выплате на этот телефон. Список: /refs"); return true; }
+    db.run("UPDATE leads SET refpaid=1 WHERE refby=? AND paid>0", [l.id]); await say(c, `Отметили выплату: ${esc(l.name)}, ${rub(due.reduce((a, x) => a + cutOf(x), 0))}.`); return true;
   }
   if (name === "/stats") {
     const s = db.query("SELECT COUNT(*) a, SUM(opened>0) o, SUM(joined>0) j, SUM(paid>0) p, SUM(sheet=0) ns, SUM(amo IS NULL) na FROM leads WHERE probe=0").get() as any;
@@ -339,6 +369,7 @@ async function onButton(q: any) {
   if (d === "prep") return say(c, PREP, startKb(l));
   if (d === "ask") return say(c, "Напишите вопрос одним сообщением, команда Александра ответит здесь.");
   if (d === "reg") return enter(l);
+  if (d === "ref") return refMsg(l);
 }
 // Бота сделали админом канала: запоминаем канал, если это сделала команда
 async function onAdmin(m: any) {
@@ -353,6 +384,16 @@ async function onMember(m: any) {
   const l = (m.invite_link?.name && byId(m.invite_link.name)) || byChat(m.new_chat_member.user.id);
   if (l && !l.joined) { upd(l.id, { joined: now() }); sync(); }
 }
+// Аватарка и описание бота: ставим сами, один раз на каждую новую версию
+async function face() {
+  const about = "Бот стратегической сессии с Александром Комягиным.\n\n8, 9 и 10 января, онлайн в Zoom: итоги 2026 года, цели, система показателей и план на 2027.\n\nЗдесь участники получают доступ в закрытый канал, программу по дням и ответы команды.", short = "Стратегическая сессия с Александром Комягиным. 8, 9 и 10 января, онлайн. Доступ в канал и вопросы команде.";
+  if (kv("about") !== about) { const a = await tg("setMyDescription", { description: about }), b = await tg("setMyShortDescription", { short_description: short }); if (a.ok && b.ok) setkv("about", about); else console.error("описание", a.description, b.description); }
+  const file = Bun.file(import.meta.dir + "/avatar.jpg"); if (!(await file.exists())) return;
+  const bytes = await file.arrayBuffer(), h = Bun.hash(bytes).toString(); if (kv("avatar") === h) return;
+  const fd = new FormData(); fd.set("photo", JSON.stringify({ type: "static", photo: "attach://ava" })); fd.set("ava", new Blob([bytes], { type: "image/jpeg" }), "avatar.jpg");
+  const r: any = await (await fetch(`${TG}/setMyProfilePhoto`, { method: "POST", body: fd, signal: AbortSignal.timeout(30000) })).json();
+  if (r.ok) setkv("avatar", h); console.log("аватарка", r.ok ? "поставлена" : r.description);
+}
 async function poll() {
   if (!E.BOT_TOKEN) return console.log("BOT_TOKEN не задан: бот ждёт токен, заявки принимаются");
   for (;;) {
@@ -360,7 +401,7 @@ async function poll() {
       if (!BOT) {
         const me = await tg("getMe"); if (!me.ok) throw new Error("getMe " + me.description);
         await tg("deleteWebhook"); await tg("setMyCommands", { commands: [{ command: "start", description: "Начать" }, { command: "program", description: "Программа по дням" }, { command: "stop", description: "Не присылать сообщения" }] });
-        BOT = me.result.username; console.log("Бот запущен: @" + BOT);
+        BOT = me.result.username; console.log("Бот запущен: @" + BOT); face().catch((e) => console.error("оформление", String(e)));
       }
       const r = await tg("getUpdates", { offset: +(kv("offset") || 0), timeout: +(E.POLL || 40), allowed_updates: ["message", "callback_query", "my_chat_member", "chat_member"] }, 60000);
       if (!r.ok) throw new Error("getUpdates " + r.description);
@@ -445,6 +486,8 @@ Bun.serve({
     if (!name || phone.length < 10 || phone.length > 15 || !/^\S+@\S+\.\S+$/.test(email) || b.pd !== true || b.offer !== true) return json({ ok: false, error: "проверьте поля" }, 400);
     const id = newId();
     db.run("INSERT INTO leads(id,created,name,phone,email,tg,mode,biz,news,site,offer,media,probe) VALUES(?,?,?,?,?,?,?,?,?,?,1,?,?)", [id, now(), name, phone, email, cut(b.tg, 60), cut(b.mode, 60), cut(b.biz, 400), b.news ? 1 : 0, cut(b.site, 200), b.media ? 1 : 0, b.probe === true ? 1 : 0]);
+    const rc = String(b.ref || "").toLowerCase(), by = /^[a-z0-9]{6}$/.test(rc) ? (db.query("SELECT * FROM leads WHERE refcode=?").get(rc) as Lead) : null;
+    if (by && by.phone !== phone && String(by.email).toLowerCase() !== email.toLowerCase()) upd(id, { refby: by.id }); // сам себя не приглашает
     sync(); team(`Новая заявка с сайта, ещё не оплачена\n${card(byId(id)!)}`).catch(() => {});
     return json({ ok: true, id, paid: false, ...pay(byId(id)!) });
   },
