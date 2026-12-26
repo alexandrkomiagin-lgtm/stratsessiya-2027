@@ -9,8 +9,8 @@ const TEAM = (E.TEAM_USERNAMES || "").toLowerCase().split(",").map((s) => s.trim
 const ORIGINS = (E.ORIGINS || "https://alexandrkomiagin-lgtm.github.io").split(",").map((s) => s.trim());
 const SITE = "https://alexandrkomiagin-lgtm.github.io/stratsessiya-2027/";
 const OFFER = "https://aleksandrkomyagin.ru/oferta", POLICY = "https://aleksandrkomyagin.ru/politic", CONSENT = "https://aleksandrkomyagin.ru/soglasie";
-const PRICE = +(E.PRICE || 10000), CP_ID = E.CP_PUBLIC_ID || "", LIVE = E.CP_MODE === "live"; // пока терминал тестовый, платить могут только проверочные заявки
-const canPay = (l: any) => !!CP_ID && !l.paid && (LIVE || !!l.probe);
+const PRICE = +(E.PRICE || 10000), CP_ID = E.CP_PUBLIC_ID || "", LIVE = E.CP_MODE === "live"; // в тестовом режиме окно оплаты открывается всем, но доступ даёт только проверочной заявке (?probe=1)
+const canPay = (l: any) => !!CP_ID && !l.paid;
 const payLink = (l: any) => `${SITE}?pay=${l.id}#zayavka`;
 const now = () => (E.FAKE_NOW ? Date.parse(E.FAKE_NOW) : Date.now());
 
@@ -390,6 +390,17 @@ async function poll() {
 
 // ---------- Приём заявок с сайта ----------
 const pay = (l: Lead) => ({ link: BOT ? `https://t.me/${BOT}?start=${l.id}` : null, pay: canPay(l) ? { publicId: CP_ID, amount: PRICE, currency: "RUB", invoiceId: l.id, description: "Участие в стратегической сессии 8, 9 и 10 января 2027" } : null });
+// Спрашиваем CloudPayments напрямую, прошла ли оплата заявки: работает и без уведомлений
+const API_CP = E.CP_API || "https://api.cloudpayments.ru";
+async function verify(l: Lead): Promise<Lead> {
+  if (l.paid || !CP_ID || !E.CP_SECRET) return l;
+  try {
+    const r = await fetch(API_CP + "/v2/payments/find", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Basic " + btoa(`${CP_ID}:${E.CP_SECRET.trim()}`) }, body: JSON.stringify({ InvoiceId: l.id }), signal: AbortSignal.timeout(10000) });
+    const j: any = await r.json(), p = j.Model;
+    if (!j.Success || !p || p.InvoiceId !== l.id || +p.Amount !== PRICE || p.Currency !== "RUB" || !["Completed", "Authorized"].includes(p.Status) || (p.TestMode && !l.probe)) return byId(l.id)!;
+    return await markPaid(byId(l.id)!, { tx: String(p.TransactionId), amount: String(+p.Amount), test: p.TestMode ? 1 : 0 });
+  } catch (e) { console.error("CloudPayments find", String(e).slice(0, 200)); return byId(l.id)!; }
+}
 // Уведомления CloudPayments. Подпись: HMAC-SHA256 тела запроса с паролем API, base64
 async function cloud(kind: string, req: Request) {
   const raw = await req.text(), code = (c: number) => Response.json({ code: c });
@@ -411,6 +422,7 @@ async function cloud(kind: string, req: Request) {
   if (kind === "fail" && l && !l.paid) await team(`Оплата не прошла: ${esc(p.Reason)}\n${card(l)}`, undefined, l.chat || undefined);
   return code(0);
 }
+const hits2 = new Map<string, number>();
 const hits = new Map<string, number[]>();
 Bun.serve({
   port: +(E.PORT || 3000),
@@ -421,7 +433,7 @@ Bun.serve({
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
     if (url.pathname === "/" || url.pathname === "/health") return json({ ok: true, bot: BOT || null, amo: !E.AMO_TOKEN ? "нет токена" : amoErr ? "ошибка" : pipe ? "подключена" : "проверяется", team: !!kv("team"), channel: !!kv("channel"), pay: CP_ID ? (E.CP_SECRET ? (LIVE ? "боевая" : "тестовая") : "нет пароля API") : "нет" });
     if (url.pathname.startsWith("/cp/") && req.method === "POST") return cloud(url.pathname.slice(4), req);
-    if (url.pathname === "/status") { const l = byId(cut(url.searchParams.get("id"), 20)); return l ? json({ ok: true, paid: !!l.paid, ...pay(l) }) : json({ ok: false }, 404); }
+    if (url.pathname === "/status") { let l = byId(cut(url.searchParams.get("id"), 20)); if (l && !l.paid && (hits2.get(l.id) || 0) < Date.now() - 1500) { hits2.set(l.id, Date.now()); l = await verify(l); } return l ? json({ ok: true, paid: !!l.paid, ...pay(l) }) : json({ ok: false }, 404); }
     if (url.pathname !== "/lead" || req.method !== "POST") return json({ ok: false }, 404);
     if (!ORIGINS.includes(origin)) return json({ ok: false }, 403);
     const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0] || "?", t = Date.now(), a = (hits.get(ip) || []).filter((x) => t - x < 600e3);

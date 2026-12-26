@@ -1,6 +1,6 @@
 // Мок Telegram, amoCRM и таблицы + вся цепочка: заявка, оплата, анкета, канал
 import { rmSync } from "fs";
-const out: any[] = [], amoLog: any[] = [], sheet: any[] = []; let q: any[] = [], uid = 1, mid = 100, pipes: any[] = [], fields: any[] = [];
+let found = ""; const out: any[] = [], amoLog: any[] = [], sheet: any[] = []; let q: any[] = [], uid = 1, mid = 100, pipes: any[] = [], fields: any[] = [];
 Bun.serve({ port: 4001, async fetch(r) {
   const p = new URL(r.url).pathname, b: any = r.method === "GET" ? {} : await r.json().catch(() => ({}));
   if (p.startsWith("/bot")) { const m = p.split("/")[2];
@@ -9,13 +9,14 @@ Bun.serve({ port: 4001, async fetch(r) {
     if (m === "sendMessage") { out.push(b); return Response.json({ ok: true, result: { message_id: ++mid } }); }
     if (m === "createChatInviteLink") return Response.json({ ok: true, result: { invite_link: "https://t.me/+INV" + b.name } });
     return Response.json({ ok: true, result: {} }); }
+  if (p === "/v2/payments/find") return Response.json(b.InvoiceId === found ? { Success: true, Model: { InvoiceId: found, Amount: 10000, Currency: "RUB", Status: "Completed", TransactionId: 999, TestMode: true } } : { Success: false });
   if (p === "/sheet") { sheet.push(b); return Response.json({ ok: true }); }
   if (p === "/api/v4/leads/pipelines") { if (r.method === "POST") pipes.push({ id: 7, name: b[0].name, _embedded: { statuses: b[0]._embedded.statuses.map((s: any, i: number) => ({ id: 70 + i, name: s.name })) } }); return Response.json({ _embedded: { pipelines: pipes } }); }
   if (p === "/api/v4/leads/custom_fields") { if (r.method === "POST") { const a = b.map((x: any, i: number) => ({ ...x, id: 900 + i })); fields.push(...a); return Response.json({ _embedded: { custom_fields: a } }); } return Response.json({ _embedded: { custom_fields: fields } }); }
   amoLog.push([r.method, p, b]); return Response.json(p.endsWith("complex") ? [{ id: 555, contact_id: 1 }] : {});
 } });
 let proc: any;
-let mode = "test"; const run = (fake: string, amo = "y") => { proc = Bun.spawn([process.execPath, "index.ts"], { env: { ...process.env, TG_API: "http://localhost:4001", AMO_API: "http://localhost:4001", SHEET_URL: "http://localhost:4001/sheet", BOT_TOKEN: "x", AMO_TOKEN: amo, CP_PUBLIC_ID: "pk_x", CP_SECRET: "sek", CP_MODE: mode, TEAM_USERNAMES: "teamuser", DB: "/tmp/t.sqlite", PORT: "4002", POLL: "0", TICK: "400", FAKE_NOW: fake }, stdout: "inherit", stderr: "inherit" }); return Bun.sleep(900); };
+let mode = "test"; const run = (fake: string, amo = "y") => { proc = Bun.spawn([process.execPath, "index.ts"], { env: { ...process.env, TG_API: "http://localhost:4001", AMO_API: "http://localhost:4001", SHEET_URL: "http://localhost:4001/sheet", BOT_TOKEN: "x", AMO_TOKEN: amo, CP_PUBLIC_ID: "pk_x", CP_API: "http://localhost:4001", CP_SECRET: "sek", CP_MODE: mode, TEAM_USERNAMES: "teamuser", DB: "/tmp/t.sqlite", PORT: "4002", POLL: "0", TICK: "400", FAKE_NOW: fake }, stdout: "inherit", stderr: "inherit" }); return Bun.sleep(900); };
 for (const s of ["", "-wal", "-shm"]) rmSync("/tmp/t.sqlite" + s, { force: true });
 const msg = (chat: number, text: string, un = "vasya", x: any = {}) => { q.push({ update_id: uid++, message: { message_id: ++mid, chat: { id: chat, type: "private" }, from: { username: un, first_name: "Имя" }, text, ...x } }); return Bun.sleep(250); };
 const btn = (chat: number, data: string, un = "vasya") => { q.push({ update_id: uid++, callback_query: { id: "1", data, from: { username: un }, message: { message_id: 1, chat: { id: chat, type: "private" } } } }); return Bun.sleep(300); };
@@ -39,6 +40,7 @@ console.log("таблица", sheet.map((s) => `${s.name}|оф ${s.offerAgreemen
 await btn(5, "reg"); await btn(5, "rz:1"); await msg(5, "Кофейни в Питере"); await btn(5, "rv:2"); await msg(5, "Как нанять управляющего"); await Bun.sleep(300); flush("анкета");
 q.push({ update_id: uid++, chat_member: { chat: { id: -200 }, invite_link: { name: r.id }, old_chat_member: { status: "left" }, new_chat_member: { status: "member", user: { id: 5 } } } }); await Bun.sleep(300);
 await msg(5, "А запись будет?"); const cm = mid - 1; await msg(9, "Да", "teamuser", { reply_to_message: { message_id: cm } }); flush("вопрос и ответ");
+const nf = (await post({ ...good, name: "Без уведомления", probe: true }))[1]; const st = async (id: string) => (await (await fetch("http://localhost:4002/status?id=" + id)).json()).paid; const a0 = await st(nf.id); found = nf.id; await Bun.sleep(50); console.log("find: до", a0, "сразу", await st(nf.id)); await Bun.sleep(1600); console.log("после", await st(nf.id)); found = nb.id; await Bun.sleep(1600); console.log("обычная заявка с тестовой оплатой через find", await st(nb.id)); out.splice(0);
 await btn(5, "paid:x"); await msg(6, "/start"); flush("пришёл без заявки");
 const b2 = (await post({ ...good, name: "Анна", phone: "+7 900 222 33 44" }))[1]; await msg(7, "/start " + b2.id);
 const b3 = (await post({ ...good, name: "Пётр", phone: "+7 900 333 33 44" }))[1]; await msg(8, "/start " + b3.id); await msg(9, "/paid 79003333344", "teamuser"); await btn(9, "paid:" + b3.id, "teamuser"); flush("ручная оплата");
